@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ぷろっちょ</title>
+<meta name="theme-color" content="#2B4ACB">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ぷろっちょ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./favicon-32.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="./sortable.min.js"></script>
+<style>
+:root{
+  --bg:#E9E9E6; --surface:#FFFFFF; --surface2:#FAFAF8; --line:#D9D9D5; --line2:#ECECE8;
+  --ink:#1A1A1A; --ink2:#3F3F3C; --muted:#5E5E5A; --muted2:#6E6E69; --grip:#B5B5B0;
+  --accent:#2B4ACB; --accent-ink:#FFFFFF; --accent-soft:#E4E9FB; --accent-tint:#F1F4FE;
+  --danger:#B83A22; --seg:#ECECE8; --canvas-edge:#C4C4BF; --scrim:rgba(20,20,24,.45);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141416; --surface:#1F1F22; --surface2:#26262A; --line:#3A3A3F; --line2:#2E2E33;
+    --ink:#EDEDEA; --ink2:#D2D2CE; --muted:#A9A9A4; --muted2:#9C9C97; --grip:#5C5C60;
+    --accent:#93A6FF; --accent-ink:#0E1430; --accent-soft:#2A3360; --accent-tint:#222946;
+    --danger:#FF8F75; --seg:#2E2E33; --canvas-edge:#4A4A50; --scrim:rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141416; --surface:#1F1F22; --surface2:#26262A; --line:#3A3A3F; --line2:#2E2E33;
+  --ink:#EDEDEA; --ink2:#D2D2CE; --muted:#A9A9A4; --muted2:#9C9C97; --grip:#5C5C60;
+  --accent:#93A6FF; --accent-ink:#0E1430; --accent-soft:#2A3360; --accent-tint:#222946;
+  --danger:#FF8F75; --seg:#2E2E33; --canvas-edge:#4A4A50; --scrim:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+  -webkit-text-size-adjust:100%;overflow:hidden}
+button,input,textarea{font-family:inherit;color:inherit}
+[hidden]{display:none !important}
+.view{height:100%;display:flex;flex-direction:column}
+.grow{flex:1 1 auto}
+
+/* top bar */
+.bar{height:56px;flex-shrink:0;display:flex;align-items:center;gap:12px;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));
+  background:var(--surface);border-bottom:1px solid var(--line)}
+.app-name{margin:0;font-size:18px;font-weight:700;white-space:nowrap}
+.work-title{margin:0;font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.vsep{width:1px;height:24px;background:var(--line);flex-shrink:0}
+.sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.sync.warn{color:var(--danger)}
+.meta{font-size:13px;color:var(--muted)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;
+  border-radius:8px;border:none;background:transparent;font-size:14px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;white-space:nowrap;flex-shrink:0}
+.btn:focus-visible,.card:focus-visible,.wcard-open:focus-visible,.strip:focus-visible,.tbtn:focus-visible,.seg button:focus-visible,
+input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);font-weight:700;padding:0 26px;font-size:15px}
+.btn.primary:disabled{opacity:.45;cursor:default}
+.btn.outline{border:1.5px solid var(--accent);color:var(--accent);background:var(--surface);font-weight:700;min-height:40px;padding:0 16px 0 12px}
+.btn.link{color:var(--accent);font-weight:500;padding:0 12px 0 6px}
+.btn.ghost{color:var(--muted);font-size:13px;padding:0 10px}
+.btn.icon{width:44px;padding:0}
+.btn.danger{color:var(--danger)}
+.btn.quiet{background:var(--seg);color:var(--ink);font-weight:500}
+svg.i{width:18px;height:18px;flex-shrink:0}
+
+/* works */
+.works-main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:28px max(40px,env(safe-area-inset-right,0px)) 40px max(40px,env(safe-area-inset-left,0px))}
+.works-head{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.works-head h2{margin:0;font-size:24px;font-weight:700}
+.works-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.wcard{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.wcard-open{display:flex;flex-direction:column;gap:14px;width:100%;padding:20px 20px 18px;border:none;background:transparent;
+  text-align:left;cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent}
+.wtitle{font-size:20px;font-weight:700;padding-right:40px;word-break:break-word;line-height:1.4}
+.whead{display:flex;flex-direction:column;gap:6px}
+.wpreview{display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:var(--surface2);border-radius:8px;min-height:84px}
+.wline{display:flex;gap:10px;font-size:13px;color:var(--ink2);min-width:0}
+.wline b{width:16px;flex-shrink:0;font-weight:700;color:var(--muted2)}
+.wline span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wempty{font-size:13px;color:var(--muted)}
+.wmenu{position:absolute;top:12px;right:10px;color:var(--muted)}
+.wnew{min-height:196px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  border:2px dashed var(--line);border-radius:12px;background:transparent;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer}
+.wnew svg{width:28px;height:28px}
+.loading{padding:40px 0;color:var(--muted);font-size:14px}
+.backup{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:-4px 0 24px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.backup .meta{flex:1 1 200px}
+.backup .meta.old{color:var(--danger)}
+.fs-btn{color:var(--muted)}
+
+/* plot */
+.narrow-tabs{display:none}
+.split{flex:1;min-height:0;display:flex;gap:12px;
+  padding:12px max(12px,env(safe-area-inset-right,0px)) 12px max(12px,env(safe-area-inset-left,0px))}
+.panel{flex:1 1 0;min-width:0;display:flex;flex-direction:column;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.phead{height:56px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;border-bottom:1px solid var(--line2)}
+#memo-panel .phead{padding:0 12px 0 6px}
+.phead h2{margin:0;font-size:16px;font-weight:700;white-space:nowrap}
+.list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:12px}
+.card{width:100%;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 8px;border-radius:10px;
+  border:2px solid var(--line2);background:var(--surface);text-align:left;cursor:pointer;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.card.sel{border-color:var(--accent);background:var(--accent-tint)}
+.grip{display:flex;color:var(--grip);padding:0 2px}
+.no{width:28px;flex-shrink:0;font-size:20px;font-weight:700;text-align:center;color:var(--muted2)}
+.card.sel .no{color:var(--accent)}
+.cbody{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ctitle-row{display:flex;align-items:center;gap:8px;min-width:0}
+.ctitle{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{flex-shrink:0;font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent);padding:2px 8px;border-radius:999px}
+.cdesc{font-size:13px;line-height:1.6;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.thumb{width:88px;height:66px;flex-shrink:0;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  background:var(--surface2);border:1px solid var(--line);font-size:11px;color:var(--muted2)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;background:#FFFFFF}
+.drag-ghost{opacity:.35;border-style:dashed !important;background:transparent !important}
+.drag-chosen{border-color:var(--accent)}
+.drag-lifted,.sortable-fallback{opacity:1 !important;border-color:var(--accent) !important;box-shadow:0 12px 28px rgba(20,30,80,.25)}
+.board-empty{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted);font-size:14px;line-height:1.9}
+.pfoot{min-height:40px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:4px 12px;text-align:center;
+  font-size:12px;color:var(--muted);border-top:1px solid var(--line2)}
+.strip{width:48px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0 0;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.strip span{writing-mode:vertical-rl;font-size:13px;font-weight:500;letter-spacing:.1em}
+
+.memo-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:20px 24px 16px;overflow-y:auto}
+.memo-top{display:flex;align-items:center;gap:10px;min-height:40px}
+.chip{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.memo-thumb{width:64px;height:48px;padding:0;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:#FFFFFF;cursor:pointer;flex-shrink:0}
+.memo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.memo-body label{font-size:12px;font-weight:500;color:var(--muted);margin-top:4px}
+#in-title{width:100%;min-width:0;font-size:26px;font-weight:700;color:var(--ink);padding:8px 12px;border:1px solid var(--line);
+  border-radius:8px;background:var(--surface2)}
+#in-body{flex:1;min-height:140px;resize:none;font-size:16px;line-height:1.9;color:var(--ink);padding:12px;
+  border:1px solid var(--line);border-radius:8px;background:var(--surface2)}
+input::placeholder,textarea::placeholder{color:var(--muted2)}
+.memo-foot{min-height:68px;flex-shrink:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:8px 16px;border-top:1px solid var(--line2)}
+.seg{display:flex;padding:4px;gap:4px;background:var(--seg);border-radius:10px;flex-shrink:0}
+.seg button{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:7px;border:none;background:transparent;
+  font-size:14px;font-weight:500;color:var(--ink2);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.seg button.on{background:var(--surface);font-weight:700;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+#save-state{text-align:right}
+
+/* draw */
+.draw-wrap{flex:1;min-height:0;display:flex;gap:12px;
+  padding:12px max(12px,env(safe-area-inset-right,0px)) 12px max(12px,env(safe-area-inset-left,0px))}
+.draw-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.band{flex-shrink:0;display:flex;flex-direction:column;gap:6px;padding:10px 12px 12px 18px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;max-height:38%;overflow-y:auto}
+.band-row{display:flex;align-items:center;gap:10px;min-width:0}
+.band-title{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.band-body{margin:0;font-size:14px;line-height:1.8;color:var(--ink2);white-space:pre-wrap;word-break:break-word}
+.band-body.clamp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band-toggle{color:var(--accent);font-size:13px;min-height:36px;padding:0 10px}
+.band-toggle svg{transition:transform .2s}
+.band-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.draw-row{flex:1;min-height:0;display:flex;gap:12px}
+.toolbar{width:72px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-y:auto}
+.tlabel{font-size:11px;font-weight:500;color:var(--muted)}
+.tbtn{width:48px;height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:10px;
+  border:2px solid transparent;background:transparent;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tbtn.on{background:var(--accent-soft);border-color:var(--accent)}
+.tbtn.danger{color:var(--danger)}
+.tbtn:disabled{opacity:.35;cursor:default}
+.tsep{width:40px;height:1px;background:var(--line2);margin:4px 0;flex-shrink:0}
+.dot{display:block;border-radius:50%}
+.swatch{display:block;width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--line)}
+.stage{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+#cv{display:block;background:#FFFFFF;border:1px solid var(--canvas-edge);border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.08);
+  touch-action:none;cursor:crosshair;max-width:100%;max-height:100%}
+
+/* modal + toast */
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--scrim)}
+.mbox{width:min(440px,100%);background:var(--surface);border-radius:14px;padding:22px 22px 16px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.mbox h3{margin:0 0 8px;font-size:18px;font-weight:700}
+.mbox p{margin:0 0 12px;font-size:14px;line-height:1.8;color:var(--ink2);white-space:pre-wrap}
+.mbox input{width:100%;font-size:17px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);margin-bottom:12px}
+.mbtns{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.mbtns .btn.dangerfill{background:var(--danger);color:#FFFFFF;font-weight:700;padding:0 20px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;
+  max-width:calc(100% - 32px);background:var(--ink);color:var(--surface);font-size:14px;line-height:1.6;padding:10px 16px;border-radius:10px;
+  box-shadow:0 8px 24px rgba(0,0,0,.25)}
+
+@media (max-width:759px){
+  .narrow-tabs{display:flex;padding:8px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
+  .narrow-tabs .seg{width:100%}
+  .narrow-tabs .seg button{flex:1;justify-content:center}
+  .collapse-btn,.strip{display:none !important}
+  .bar .sync .stxt{display:none}
+  .works-main{padding:20px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+  .memo-body{padding:16px}
+  #in-title{font-size:22px}
+  .draw-row{flex-direction:column}
+  .toolbar{width:auto;flex-direction:row;flex-wrap:wrap;justify-content:center;padding:6px;gap:4px;overflow:visible}
+  .tsep{width:1px;height:32px;margin:0 4px}
+  .tlabel{display:none}
+  .back-label{display:none}
+}
+@media (prefers-reduced-motion: reduce){ .band-toggle svg{transition:none} }
+</style>
+</head>
+<body>
+
+<!-- 作品一覧 -->
+<section class="view" id="works-view">
+  <header class="bar">
+    <h1 class="app-name">ぷろっちょ</h1>
+    <div class="grow"></div>
+    <div class="sync" data-sync></div>
+    <button class="btn icon fs-btn" type="button" data-fs hidden></button>
+  </header>
+  <main class="works-main">
+    <div class="works-head">
+      <h2>作品一覧</h2>
+      <span class="meta" id="works-count"></span>
+      <div class="grow"></div>
+      <button class="btn primary" type="button" id="btn-new-work"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新しい作品</button>
+    </div>
+    <div class="backup">
+      <span class="meta" id="last-export"></span>
+      <button class="btn quiet" type="button" id="btn-export"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>書き出し</button>
+      <button class="btn quiet" type="button" id="btn-import"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 19h14"/></svg>読み込み</button>
+      <input type="file" id="file-import" accept=".json,application/json" hidden>
+    </div>
+    <div id="works-body"><p class="loading">読み込み中…</p></div>
+  </main>
+</section>
+
+<!-- プロット画面 -->
+<section class="view" id="plot-view" hidden>
+  <header class="bar">
+    <button class="btn link" type="button" id="btn-back" aria-label="作品一覧に戻る"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span class="back-label">作品一覧</span></button>
+    <div class="vsep"></div>
+    <h1 class="work-title" id="work-title"></h1>
+    <div class="grow"></div>
+    <div class="sync" data-sync></div>
+    <button class="btn icon fs-btn" type="button" data-fs hidden></button>
+  </header>
+  <div class="narrow-tabs">
+    <div class="seg" role="tablist" aria-label="表示する画面">
+      <button type="button" role="tab" data-pane="board">ストーリーボード</button>
+      <button type="button" role="tab" data-pane="memo">シーンメモ</button>
+    </div>
+  </div>
+  <div class="split" id="split">
+    <section class="panel" id="board-panel" aria-label="ストーリーボード">
+      <div class="phead">
+        <h2>ストーリーボード</h2>
+        <span class="meta" id="scene-count"></span>
+        <div class="grow"></div>
+        <button class="btn ghost collapse-btn" type="button" id="collapse-left" aria-label="ストーリーボードをたたむ"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>たたむ</button>
+      </div>
+      <div class="list" id="scene-list"></div>
+      <div class="board-empty" id="board-empty" hidden>まだシーンがありません。<br>「シーンメモ」で書いて保存すると、ここに並びます。</div>
+      <div class="pfoot" id="board-hint">長押しで持ち上げて、上下に動かすと並べ替えできます</div>
+    </section>
+    <button class="strip" type="button" id="strip-left" hidden aria-label="ストーリーボードを開く"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg><span>ストーリーボード</span></button>
+    <section class="panel" id="memo-panel" aria-label="シーンメモ">
+      <div class="phead">
+        <button class="btn ghost collapse-btn" type="button" id="collapse-right" aria-label="シーンメモをたたむ">たたむ<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+        <h2>シーンメモ</h2>
+        <div class="grow"></div>
+        <button class="btn outline" type="button" id="btn-new"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新規シーン</button>
+      </div>
+      <div class="memo-body">
+        <div class="memo-top">
+          <span class="chip" id="scene-chip"></span>
+          <div class="grow"></div>
+          <button class="memo-thumb" type="button" id="memo-thumb" hidden aria-label="このシーンの絵を開く"><img alt="" id="memo-thumb-img"></button>
+        </div>
+        <label for="in-title">タイトル</label>
+        <input id="in-title" type="text" placeholder="シーンのタイトル" autocomplete="off" enterkeyhint="next">
+        <label for="in-body">内容</label>
+        <textarea id="in-body" placeholder="このシーンで起きること、コマの内容など"></textarea>
+      </div>
+      <div class="memo-foot">
+        <div class="seg">
+          <button type="button" class="on" aria-pressed="true">文字</button>
+          <button type="button" id="btn-draw" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/></svg>絵</button>
+        </div>
+        <button class="btn icon danger" type="button" id="btn-del" aria-label="このシーンを削除"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+        <div class="grow"></div>
+        <span class="meta" id="save-state" aria-live="polite"></span>
+        <button class="btn primary" type="button" id="btn-save">保存</button>
+      </div>
+    </section>
+    <button class="strip" type="button" id="strip-right" hidden aria-label="シーンメモを開く"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>シーンメモ</span></button>
+  </div>
+</section>
+
+<!-- 絵モード -->
+<section class="view" id="draw-view" hidden>
+  <header class="bar">
+    <h1 class="work-title" id="draw-work"></h1>
+    <span class="meta">／ 絵を描く</span>
+    <div class="grow"></div>
+    <span class="meta" id="draw-state" aria-live="polite"></span>
+    <button class="btn icon fs-btn" type="button" data-fs hidden></button>
+    <button class="btn primary" type="button" id="btn-done">完了</button>
+  </header>
+  <div class="draw-wrap">
+    <button class="strip" type="button" id="draw-strip" aria-label="絵を保存してストーリーボードに戻る"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg><span>ストーリーボード</span></button>
+    <div class="draw-main">
+      <div class="band">
+        <div class="band-row">
+          <span class="chip" id="band-chip"></span>
+          <span class="band-title" id="band-title"></span>
+          <div class="grow"></div>
+          <button class="btn band-toggle" type="button" id="band-toggle" aria-expanded="false" aria-controls="band-body"><span id="band-toggle-label">全文を表示</span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+        <p class="band-body clamp" id="band-body"></p>
+      </div>
+      <div class="draw-row">
+        <div class="toolbar" role="toolbar" aria-label="描画ツール">
+          <span class="tlabel">ペン</span>
+          <button class="tbtn" type="button" data-size="1" aria-label="ペン 細"><span class="dot" style="width:6px;height:6px"></span></button>
+          <button class="tbtn" type="button" data-size="2" aria-label="ペン 中"><span class="dot" style="width:10px;height:10px"></span></button>
+          <button class="tbtn" type="button" data-size="3" aria-label="ペン 太"><span class="dot" style="width:16px;height:16px"></span></button>
+          <button class="tbtn" type="button" id="t-eraser" aria-label="消しゴム"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20h12"/><path d="M4.5 15.5l9-9a1.5 1.5 0 0 1 2.1 0l3.9 3.9a1.5 1.5 0 0 1 0 2.1L12 20H8.5z"/><path d="M9 11l5 5"/></svg></button>
+          <div class="tsep"></div>
+          <span class="tlabel">色</span>
+          <button class="tbtn" type="button" data-color="#1A1A1A" aria-label="黒"><span class="swatch" style="background:#1A1A1A"></span></button>
+          <button class="tbtn" type="button" data-color="#D9452B" aria-label="赤"><span class="swatch" style="background:#D9452B"></span></button>
+          <button class="tbtn" type="button" data-color="#2B6BE0" aria-label="青"><span class="swatch" style="background:#2B6BE0"></span></button>
+          <div class="tsep"></div>
+          <button class="tbtn" type="button" id="t-undo" aria-label="元に戻す"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+          <button class="tbtn danger" type="button" id="t-clear" aria-label="全消去"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+        </div>
+        <div class="stage" id="stage"><canvas id="cv" width="1200" height="900" aria-label="絵を描くキャンバス"></canvas></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="modal" id="modal" hidden>
+  <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <h3 id="m-title"></h3>
+    <p id="m-text"></p>
+    <input id="m-input" type="text" autocomplete="off">
+    <div class="mbtns" id="m-btns"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+const $ = (s) => document.querySelector(s);
+const ICON = {
+  cloud: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z"/><path d="M9.5 13.5l2 2 3.5-3.5"/></svg>',
+  cloudOff: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z"/><path d="M3 3l18 18"/></svg>',
+  grip: '<svg width="12" height="20" viewBox="0 0 12 20" fill="currentColor" aria-hidden="true"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg>',
+  more: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  device: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg>',
+  fsOn: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  fsOff: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
+};
+
+const S = {
+  view: 'works', storeMode: 'connecting', stale: false,
+  works: [], worksLoaded: false,
+  workId: null, work: null, scenes: {}, scenesLoaded: false,
+  selId: null, draft: { title: '', body: '' }, dirty: false, restored: false,
+  justCreated: new Set(),
+  leftOpen: true, rightOpen: true, pane: 'board',
+  dragging: false, boardPending: false, dragEndAt: 0,
+  drawSid: null, drawLoading: false
+};
+let Store = null;
+const subs = {};
+const narrowMQ = window.matchMedia('(max-width: 759px)');
+
+/* ---------- helpers ---------- */
+function uid36(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function h(tag, props, ...kids){
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})){
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'svg') el.innerHTML = v; // static icons only
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()){
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+function safeImg(src){ return typeof src === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(src) ? src : null; }
+function fmtDate(ts){
+  if (!ts) return '';
+  const d = new Date(ts), now = new Date();
+  if (d.toDateString() === now.toDateString()) return '今日 ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+  const md = (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  return d.getFullYear() === now.getFullYear() ? md : d.getFullYear() + '年' + md;
+}
+function lsGet(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function lsDel(k){ try { localStorage.removeItem(k); } catch (e) {} }
+
+let toastTimer = null;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+}
+
+/* ---------- modal ---------- */
+let modalResolve = null;
+function modal(opts){
+  return new Promise((resolve) => {
+    modalResolve = resolve;
+    $('#m-title').textContent = opts.title || '';
+    const p = $('#m-text'); p.textContent = opts.text || ''; p.hidden = !opts.text;
+    const inp = $('#m-input'); inp.hidden = !opts.input;
+    if (opts.input){ inp.value = opts.input.value || ''; inp.placeholder = opts.input.placeholder || ''; }
+    const box = $('#m-btns'); box.replaceChildren();
+    for (const b of opts.buttons){
+      box.append(h('button', { type: 'button', class: 'btn ' + (b.kind || 'quiet'), text: b.label, onclick: () => closeModal(b.value) }));
+    }
+    $('#modal').hidden = false;
+    setTimeout(() => { (opts.input ? inp : box.lastChild).focus(); if (opts.input) inp.select(); }, 30);
+  });
+}
+function closeModal(value){
+  $('#modal').hidden = true;
+  const r = modalResolve; modalResolve = null;
+  if (r) r({ value, input: $('#m-input').value });
+}
+$('#modal').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal(null);
+  if (e.key === 'Enter' && e.target === $('#m-input') && !e.isComposing){ const last = $('#m-btns').lastChild; if (last) last.click(); }
+});
+$('#modal').addEventListener('click', (e) => { if (e.target === $('#modal')) closeModal(null); });
+
+/* ---------- write queue + sync state ---------- */
+let pending = 0;
+const queues = {};
+function enqueue(key, fn){
+  pending++; setSync();
+  const run = async () => { try { return await withRetry(fn); } finally { pending--; setSync(); } };
+  const p = (queues[key] || Promise.resolve()).then(run, run);
+  queues[key] = p.catch(() => {});
+  return p;
+}
+async function withRetry(fn){
+  try { return await fn(); }
+  catch (e){
+    if (e && e.code === 'unavailable'){ await new Promise((r) => setTimeout(r, 600 + Math.random() * 900)); return await fn(); }
+    throw e;
+  }
+}
+function onWriteErr(e){
+  console.error(e);
+  if (e && e.code === 'quota_exceeded') toast('保存できる容量がいっぱいです。使わない作品や絵を削除してください。');
+  else toast('保存できませんでした。通信状況を確かめて、もう一度保存してください。');
+}
+function setSync(){
+  let txt, warn = false, icon = ICON.cloud;
+  icon = ICON.device;
+  if (S.storeMode === 'connecting') txt = '読み込み中…';
+  else if (pending > 0) txt = '保存中…';
+  else if (S.storeMode === 'local'){ txt = 'この端末に保存（容量少なめ）'; warn = true; }
+  else txt = 'この端末に保存済み';
+  document.querySelectorAll('[data-sync]').forEach((el) => {
+    el.classList.toggle('warn', warn);
+    el.replaceChildren();
+    el.insertAdjacentHTML('beforeend', icon);
+    el.append(h('span', { class: 'stxt', text: txt }));
+    el.setAttribute('title', txt);
+  });
+}
+let staleTimer = null;
+function armStale(){ clearTimeout(staleTimer); staleTimer = setTimeout(() => { S.stale = true; setSync(); }, 10000); }
+function markFresh(meta){ if (meta && meta.fromCache === false){ clearTimeout(staleTimer); if (S.stale){ S.stale = false; setSync(); } } }
+function onSubErr(e){
+  console.error(e);
+  S.stale = true; setSync();
+  if (e && e.code === 'revoked') toast('この画面ではデータを読み込めなくなりました。');
+}
+
+/* ---------- stores ---------- */
+function idbReq(r){ return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function openIDB(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('plotcho', 1);
+    r.onupgradeneeded = () => { const d = r.result; ['works', 'scenes', 'drawings'].forEach((n) => { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); }); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
+  });
+}
+async function makeIdbStore(){
+  const idb = await openIDB();
+  let cache = { works: {}, scenes: {} };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const key = (wid, sid) => wid + '/' + sid;
+  async function load(){
+    const next = { works: {}, scenes: {} };
+    await new Promise((res, rej) => {
+      const t = idb.transaction(['works', 'scenes'], 'readonly');
+      t.objectStore('works').openCursor().onsuccess = (e) => { const c = e.target.result; if (c){ next.works[c.key] = c.value; c.continue(); } };
+      t.objectStore('scenes').openCursor().onsuccess = (e) => {
+        const c = e.target.result;
+        if (c){ const i = String(c.key).indexOf('/'); const wid = String(c.key).slice(0, i), sid = String(c.key).slice(i + 1); (next.scenes[wid] = next.scenes[wid] || {})[sid] = c.value; c.continue(); }
+      };
+      t.oncomplete = res; t.onerror = () => rej(t.error);
+    });
+    cache = next;
+  }
+  await load();
+  const listeners = new Set();
+  const meta = { fromCache: false, hasPendingWrites: false };
+  const notify = () => listeners.forEach((f) => f());
+  function sub(fn){ listeners.add(fn); setTimeout(fn, 0); return () => listeners.delete(fn); }
+  function tx(stores, fn){
+    return new Promise((res, rej) => {
+      const t = idb.transaction(stores, 'readwrite'); fn(t);
+      t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abort'));
+    });
+  }
+  function write(qkey, stores, fn){ return enqueue(qkey, () => tx(stores, fn)); }
+  function scenesOf(wid){ return cache.scenes[wid] || {}; }
+  return {
+    mode: 'idb',
+    watchWorks(cb){ return sub(() => cb(Object.entries(cache.works).map(([id, w]) => Object.assign({ id }, clone(w))), meta)); },
+    watchWork(wid, cb){ return sub(() => cb(cache.works[wid] ? Object.assign({ id: wid }, clone(cache.works[wid])) : null, meta)); },
+    watchScenes(wid, cb){ return sub(() => cb(clone(scenesOf(wid)), meta)); },
+    setWork(wid, d){ cache.works[wid] = clone(d); notify(); return write('w/' + wid, ['works'], (t) => t.objectStore('works').put(clone(d), wid)); },
+    setScene(wid, sid, d){ (cache.scenes[wid] = cache.scenes[wid] || {})[sid] = clone(d); notify(); return write('s/' + key(wid, sid), ['scenes'], (t) => t.objectStore('scenes').put(clone(d), key(wid, sid))); },
+    deleteScene(wid, sid){ if (cache.scenes[wid]) delete cache.scenes[wid][sid]; notify(); return write('s/' + key(wid, sid), ['scenes'], (t) => t.objectStore('scenes').delete(key(wid, sid))); },
+    async getDrawing(wid, sid){ return (await idbReq(idb.transaction('drawings', 'readonly').objectStore('drawings').get(key(wid, sid)))) || null; },
+    setDrawing(wid, sid, img){ return write('d/' + key(wid, sid), ['drawings'], (t) => t.objectStore('drawings').put(img, key(wid, sid))); },
+    deleteDrawing(wid, sid){ return write('d/' + key(wid, sid), ['drawings'], (t) => t.objectStore('drawings').delete(key(wid, sid))); },
+    deleteWork(wid){
+      const sids = Object.keys(scenesOf(wid));
+      delete cache.works[wid]; delete cache.scenes[wid]; notify();
+      return write('w/' + wid, ['works', 'scenes', 'drawings'], (t) => {
+        t.objectStore('works').delete(wid);
+        sids.forEach((sid) => { t.objectStore('scenes').delete(key(wid, sid)); t.objectStore('drawings').delete(key(wid, sid)); });
+      });
+    },
+    async exportAll(){
+      const drawings = {};
+      await new Promise((res, rej) => {
+        const t = idb.transaction('drawings', 'readonly');
+        t.objectStore('drawings').openCursor().onsuccess = (e) => { const c = e.target.result; if (c){ drawings[c.key] = c.value; c.continue(); } };
+        t.oncomplete = res; t.onerror = () => rej(t.error);
+      });
+      return Object.entries(cache.works).map(([id, w]) => ({ id, work: clone(w),
+        scenes: Object.entries(scenesOf(id)).map(([sid, s]) => ({ id: sid, scene: clone(s), drawing: drawings[key(id, sid)] || null })) }));
+    },
+    async importAll(items, mode){
+      const puts = { works: [], scenes: [], drawings: [], delDrawings: [] };
+      for (const it of items){
+        const cur = mode === 'replace' ? null : cache.works[it.id];
+        const curScenes = mode === 'replace' ? {} : scenesOf(it.id);
+        const merged = Object.assign({}, curScenes);
+        for (const s of it.scenes){
+          const c = curScenes[s.id];
+          if (!c || (s.scene.updatedAt || 0) > (c.updatedAt || 0)){
+            merged[s.id] = s.scene; puts.scenes.push([key(it.id, s.id), s.scene]);
+            if (s.drawing) puts.drawings.push([key(it.id, s.id), s.drawing]); else puts.delDrawings.push(key(it.id, s.id));
+          }
+        }
+        const fileNewer = !cur || (it.work.updatedAt || 0) >= (cur.updatedAt || 0);
+        const first = fileNewer ? it.work.order : cur.order, second = fileNewer ? (cur ? cur.order : []) : it.work.order;
+        const order = [], seen = new Set();
+        for (const id of [].concat(first || [], second || [], Object.keys(merged).sort((a, b) => (merged[a].createdAt || 0) - (merged[b].createdAt || 0))))
+          if (merged[id] && !seen.has(id)){ seen.add(id); order.push(id); }
+        const baseW = fileNewer ? it.work : cur;
+        puts.works.push([it.id, { title: baseW.title || '無題の作品', order, count: order.length,
+          preview: order.slice(0, 3).map((id) => merged[id].title || ''),
+          createdAt: Math.min(it.work.createdAt || Date.now(), (cur && cur.createdAt) || Date.now()),
+          updatedAt: Math.max(it.work.updatedAt || 0, (cur && cur.updatedAt) || 0) || Date.now() }]);
+      }
+      await enqueue('import', () => tx(['works', 'scenes', 'drawings'], (t) => {
+        const W = t.objectStore('works'), Sc = t.objectStore('scenes'), Dr = t.objectStore('drawings');
+        if (mode === 'replace'){ W.clear(); Sc.clear(); Dr.clear(); }
+        puts.works.forEach(([k, v]) => W.put(v, k));
+        puts.scenes.forEach(([k, v]) => Sc.put(v, k));
+        puts.drawings.forEach(([k, v]) => Dr.put(v, k));
+        puts.delDrawings.forEach((k) => Dr.delete(k));
+      }));
+      await load(); notify();
+    }
+  };
+}
+function makeLocalStore(){
+  const KEY = 'plotcho:v1';
+  let data = null; // fallback when IndexedDB is unavailable
+  try { data = JSON.parse(lsGet(KEY)); } catch (e) {}
+  if (!data || typeof data !== 'object') data = { works: {}, scenes: {}, drawings: {} };
+  const listeners = new Set();
+  const meta = { fromCache: false, hasPendingWrites: false };
+  function persist(){
+    if (!lsSet(KEY, JSON.stringify(data))) toast('この端末の保存容量がいっぱいです。');
+    listeners.forEach((f) => f());
+  }
+  function sub(fn){ listeners.add(fn); setTimeout(fn, 0); return () => listeners.delete(fn); }
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  return {
+    mode: 'local',
+    watchWorks(cb){ return sub(() => cb(Object.entries(data.works).map(([id, w]) => Object.assign({ id }, clone(w))), meta)); },
+    watchWork(wid, cb){ return sub(() => cb(data.works[wid] ? Object.assign({ id: wid }, clone(data.works[wid])) : null, meta)); },
+    watchScenes(wid, cb){ return sub(() => cb(clone(data.scenes[wid] || {}), meta)); },
+    async setWork(wid, d){ data.works[wid] = clone(d); persist(); },
+    async setScene(wid, sid, d){ (data.scenes[wid] = data.scenes[wid] || {})[sid] = clone(d); persist(); },
+    async deleteScene(wid, sid){ if (data.scenes[wid]) delete data.scenes[wid][sid]; persist(); },
+    async getDrawing(wid, sid){ return (data.drawings[wid] || {})[sid] || null; },
+    async setDrawing(wid, sid, img){ (data.drawings[wid] = data.drawings[wid] || {})[sid] = img; persist(); },
+    async deleteDrawing(wid, sid){ if (data.drawings[wid]) delete data.drawings[wid][sid]; persist(); },
+    async deleteWork(wid){ delete data.works[wid]; delete data.scenes[wid]; delete data.drawings[wid]; persist(); },
+    async exportAll(){
+      return Object.entries(data.works).map(([id, w]) => ({ id, work: clone(w),
+        scenes: Object.entries(data.scenes[id] || {}).map(([sid, s]) => ({ id: sid, scene: clone(s), drawing: (data.drawings[id] || {})[sid] || null })) }));
+    },
+    async importAll(items, mode){
+      if (mode === 'replace') data = { works: {}, scenes: {}, drawings: {} };
+      for (const it of items){
+        const cur = data.works[it.id], sc = data.scenes[it.id] = data.scenes[it.id] || {}, dr = data.drawings[it.id] = data.drawings[it.id] || {};
+        for (const s of it.scenes){ const c = sc[s.id]; if (!c || (s.scene.updatedAt || 0) > (c.updatedAt || 0)){ sc[s.id] = s.scene; if (s.drawing) dr[s.id] = s.drawing; else delete dr[s.id]; } }
+        const fileNewer = !cur || (it.work.updatedAt || 0) >= (cur.updatedAt || 0);
+        const order = [], seen = new Set();
+        for (const id of [].concat((fileNewer ? it.work.order : cur.order) || [], (fileNewer ? (cur ? cur.order : []) : it.work.order) || [], Object.keys(sc))) if (sc[id] && !seen.has(id)){ seen.add(id); order.push(id); }
+        const b = fileNewer ? it.work : cur;
+        data.works[it.id] = { title: b.title || '無題の作品', order, count: order.length, preview: order.slice(0, 3).map((id) => sc[id].title || ''), createdAt: b.createdAt || Date.now(), updatedAt: Math.max(it.work.updatedAt || 0, (cur && cur.updatedAt) || 0) || Date.now() };
+      }
+      persist();
+    }
+  };
+}
+
+/* ---------- views ---------- */
+function showView(name){
+  S.view = name;
+  $('#works-view').hidden = name !== 'works';
+  $('#plot-view').hidden = name !== 'plot';
+  $('#draw-view').hidden = name !== 'draw';
+  if (name === 'draw') requestAnimationFrame(sizeCanvas);
+}
+
+/* ---------- works ---------- */
+function renderWorks(){
+  const body = $('#works-body');
+  $('#works-count').textContent = S.worksLoaded ? S.works.length + '作品' : '';
+  if (!S.worksLoaded){ body.replaceChildren(h('p', { class: 'loading', text: '読み込み中…' })); return; }
+  const grid = h('div', { class: 'works-grid' });
+  for (const w of S.works){
+    const title = w.title || '（無題の作品）';
+    const preview = Array.isArray(w.preview) ? w.preview : [];
+    const pv = h('span', { class: 'wpreview' });
+    if (preview.length){
+      preview.forEach((t, i) => pv.append(h('span', { class: 'wline' }, h('b', { text: String(i + 1) }), h('span', { text: t || '（タイトルなし）' }))));
+      if ((w.count || 0) > preview.length) pv.append(h('span', { class: 'wline' }, h('b', { text: '' }), h('span', { text: '…' })));
+    } else pv.append(h('span', { class: 'wempty', text: 'まだシーンがありません' }));
+    grid.append(h('div', { class: 'wcard' },
+      h('button', { type: 'button', class: 'wcard-open', onclick: () => openWork(w.id) },
+        h('span', { class: 'whead' },
+          h('span', { class: 'wtitle', text: title }),
+          h('span', { class: 'meta', text: (w.count || 0) + 'シーン　' + (w.updatedAt ? fmtDate(w.updatedAt) + 'に更新' : '') })),
+        pv),
+      h('button', { type: 'button', class: 'btn icon wmenu', 'aria-label': '「' + title + '」のメニュー', svg: ICON.more, onclick: () => workMenu(w) })
+    ));
+  }
+  grid.append(h('button', { type: 'button', class: 'wnew', onclick: newWork, svg: ICON.plus }, '新しい作品をつくる'));
+  body.replaceChildren(grid);
+  if (!S.works.length) body.prepend(h('p', { class: 'loading', text: 'まだ作品がありません。「新しい作品」から始めましょう。' }));
+}
+async function newWork(){
+  const r = await modal({ title: '新しい作品', input: { placeholder: '作品名' }, buttons: [{ label: 'キャンセル', value: null }, { label: '作成', value: 'ok', kind: 'primary' }] });
+  if (r.value !== 'ok') return;
+  const title = r.input.trim() || '無題の作品';
+  const id = 'w-' + uid36(), now = Date.now();
+  const data = { title, order: [], count: 0, preview: [], createdAt: now, updatedAt: now };
+  S.works = [Object.assign({ id }, data)].concat(S.works.filter((w) => w.id !== id));
+  Store.setWork(id, data).catch(onWriteErr);
+  openWork(id);
+}
+async function workMenu(w){
+  const title = w.title || '（無題の作品）';
+  const r = await modal({ title, buttons: [{ label: '閉じる', value: null }, { label: '削除', value: 'del', kind: 'quiet danger' }, { label: '名前を変更', value: 'rename', kind: 'quiet' }] });
+  if (r.value === 'rename'){
+    const r2 = await modal({ title: '作品名を変更', input: { value: w.title || '', placeholder: '作品名' }, buttons: [{ label: 'キャンセル', value: null }, { label: '変更', value: 'ok', kind: 'primary' }] });
+    if (r2.value !== 'ok') return;
+    const data = Object.assign({}, w, { title: r2.input.trim() || '無題の作品' }); delete data.id;
+    Store.setWork(w.id, data).catch(onWriteErr);
+  } else if (r.value === 'del'){
+    const r2 = await modal({ title: '作品を削除', text: '「' + title + '」を削除します。\nシーンと絵もすべて消え、元に戻せません。', buttons: [{ label: 'キャンセル', value: null }, { label: '削除する', value: 'ok', kind: 'dangerfill' }] });
+    if (r2.value !== 'ok') return;
+    lsDel('plotcho:draft:' + w.id);
+    try { await Store.deleteWork(w.id); toast('「' + title + '」を削除しました'); } catch (e){ onWriteErr(e); }
+  }
+}
+
+/* ---------- plot ---------- */
+function closeWorkSubs(){ for (const k of Object.keys(subs)){ try { subs[k](); } catch (e) {} delete subs[k]; } }
+function openWork(id){
+  closeWorkSubs();
+  const known = S.works.find((w) => w.id === id);
+  Object.assign(S, { workId: id, work: known ? Object.assign({}, known) : { id, title: '', order: [] }, scenes: {}, scenesLoaded: false,
+    selId: null, draft: { title: '', body: '' }, dirty: false, restored: false, pane: 'board' });
+  restoreDraft();
+  subs.work = Store.watchWork(id, (w, meta) => {
+    markFresh(meta);
+    if (S.workId !== id) return;
+    if (!w){ if (S.scenesLoaded && !(meta && meta.hasPendingWrites) && !(meta && meta.fromCache)){ toast('この作品は削除されました'); goWorks(true); } return; }
+    S.work = Object.assign({}, w, { order: Array.isArray(w.order) ? w.order.slice() : [] });
+    renderPlotHeader(); renderBoard(); renderEditorMeta();
+  }, onSubErr);
+  subs.scenes = Store.watchScenes(id, (m, meta) => {
+    markFresh(meta);
+    if (S.workId !== id) return;
+    S.scenes = m;
+    const first = !S.scenesLoaded; S.scenesLoaded = true;
+    if (S.selId && !m[S.selId] && !S.justCreated.has(S.selId) && !(meta && meta.hasPendingWrites)){
+      S.selId = null; if (!S.dirty){ S.draft = { title: '', body: '' }; renderEditor(true); }
+    }
+    if (!S.dirty && S.selId && m[S.selId]){
+      const s = m[S.selId];
+      if (s.title !== S.draft.title || s.body !== S.draft.body){ S.draft = { title: s.title || '', body: s.body || '' }; renderEditor(true); }
+    }
+    if (first && S.restored){ toast('前回の書きかけを復元しました'); S.restored = false; }
+    renderBoard(); renderEditorMeta();
+    if (S.view === 'draw') renderBand();
+  }, onSubErr);
+  showView('plot'); applyLayout(); renderPlotHeader(); renderBoard(); renderEditor(true);
+}
+async function goWorks(skipSave){
+  if (!skipSave && S.dirty) await saveCurrent();
+  closeWorkSubs();
+  S.workId = null; S.work = null;
+  showView('works'); renderWorks();
+}
+function renderPlotHeader(){
+  const t = (S.work && S.work.title) || '（無題の作品）';
+  $('#work-title').textContent = t; $('#draw-work').textContent = t;
+}
+function orderedIds(){
+  const ids = Object.keys(S.scenes), have = new Set(ids), out = [], seen = new Set();
+  for (const id of (S.work && S.work.order) || []) if (have.has(id) && !seen.has(id)){ out.push(id); seen.add(id); }
+  const rest = ids.filter((id) => !seen.has(id)).sort((a, b) => (S.scenes[a].createdAt || 0) - (S.scenes[b].createdAt || 0));
+  return out.concat(rest);
+}
+function touchWork(order){
+  const ids = order || orderedIds();
+  const w = {
+    title: (S.work && S.work.title) || '無題の作品', order: ids, count: ids.length,
+    preview: ids.slice(0, 3).map((id) => (S.scenes[id] && S.scenes[id].title) || ''),
+    createdAt: (S.work && S.work.createdAt) || Date.now(), updatedAt: Date.now()
+  };
+  S.work = Object.assign({ id: S.workId }, w);
+  return Store.setWork(S.workId, w).catch(onWriteErr);
+}
+
+/* board */
+function renderBoard(){
+  if (S.dragging){ S.boardPending = true; return; }
+  S.boardPending = false;
+  const ids = orderedIds();
+  const list = $('#scene-list');
+  list.replaceChildren(...ids.map((id, i) => cardEl(id, i)));
+  $('#scene-count').textContent = S.scenesLoaded ? ids.length + 'シーン' : '';
+  $('#board-empty').hidden = !S.scenesLoaded || ids.length > 0;
+  list.hidden = S.scenesLoaded && ids.length === 0;
+}
+function cardEl(id, i){
+  const s = S.scenes[id], sel = id === S.selId, src = safeImg(s.thumb);
+  return h('button', { type: 'button', class: 'card' + (sel ? ' sel' : ''), 'data-id': id, 'aria-current': sel ? 'true' : null, onclick: () => onCardTap(id) },
+    h('span', { class: 'grip', svg: ICON.grip }),
+    h('span', { class: 'no', text: String(i + 1) }),
+    h('span', { class: 'cbody' },
+      h('span', { class: 'ctitle-row' }, h('span', { class: 'ctitle', text: s.title || '（タイトルなし）' }), sel ? h('span', { class: 'badge', text: '編集中' }) : null),
+      h('span', { class: 'cdesc', text: s.body || '（内容はまだありません）' })),
+    h('span', { class: 'thumb' }, src ? h('img', { src, alt: '' }) : h('span', { text: '絵なし' }))
+  );
+}
+async function onCardTap(id){
+  if (Date.now() - S.dragEndAt < 400) return;
+  await switchTo(id);
+  if (narrowMQ.matches){ S.pane = 'memo'; applyLayout(); }
+  else if (!S.rightOpen){ S.rightOpen = true; applyLayout(); }
+}
+async function switchTo(id){
+  if (id === S.selId) return;
+  if (S.dirty) await saveCurrent();
+  const s = S.scenes[id]; if (!s) return;
+  S.selId = id; S.draft = { title: s.title || '', body: s.body || '' }; S.dirty = false;
+  clearDraftLocal();
+  renderBoard(); renderEditor(true);
+}
+
+/* editor */
+function renderEditor(force){
+  const t = $('#in-title'), b = $('#in-body');
+  if (force || document.activeElement !== t){ if (t.value !== S.draft.title) t.value = S.draft.title; }
+  if (force || document.activeElement !== b){ if (b.value !== S.draft.body) b.value = S.draft.body; }
+  renderEditorMeta();
+}
+function renderEditorMeta(){
+  const idx = S.selId ? orderedIds().indexOf(S.selId) + 1 : 0;
+  $('#scene-chip').textContent = S.selId && idx > 0 ? 'シーン ' + idx : '新しいシーン';
+  $('#btn-del').hidden = !S.selId;
+  $('#btn-save').disabled = !S.dirty;
+  $('#save-state').textContent = S.dirty ? '未保存の変更があります' : (S.selId ? '保存済み' : '書いて保存すると、左に並びます');
+  const s = S.selId && S.scenes[S.selId], src = s && safeImg(s.thumb);
+  $('#memo-thumb').hidden = !src;
+  if (src) $('#memo-thumb-img').src = src;
+}
+let draftTimer = null;
+const draftKey = () => 'plotcho:draft:' + S.workId;
+function saveDraftLocal(){
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(flushDraft, 400);
+}
+function flushDraft(){
+  clearTimeout(draftTimer);
+  if (S.workId && S.dirty) lsSet(draftKey(), JSON.stringify({ selId: S.selId, title: S.draft.title, body: S.draft.body, at: Date.now() }));
+}
+function clearDraftLocal(){ clearTimeout(draftTimer); if (S.workId) lsDel(draftKey()); }
+function restoreDraft(){
+  try {
+    const d = JSON.parse(lsGet(draftKey()));
+    if (d && (d.title || d.body)){ S.selId = d.selId || null; S.draft = { title: d.title || '', body: d.body || '' }; S.dirty = true; S.restored = true; }
+  } catch (e) {}
+}
+function onEdit(){
+  S.draft = { title: $('#in-title').value, body: $('#in-body').value };
+  if (!S.dirty){ S.dirty = true; }
+  saveDraftLocal(); renderEditorMeta();
+}
+$('#in-title').addEventListener('input', onEdit);
+$('#in-body').addEventListener('input', onEdit);
+$('#in-title').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); $('#in-body').focus(); } });
+
+async function saveCurrent(force){
+  if (!S.workId) return null;
+  if (!S.dirty && S.selId) return S.selId;
+  const title = S.draft.title.trim(), body = S.draft.body;
+  if (!S.selId && !title && !body.trim() && !force){ S.dirty = false; clearDraftLocal(); renderEditorMeta(); return null; }
+  const now = Date.now();
+  let sid = S.selId; const isNew = !sid || !S.scenes[sid];
+  if (!sid) sid = 's-' + uid36();
+  const prev = S.scenes[sid] || {};
+  const data = { title, body, thumb: prev.thumb || null, hasDrawing: !!prev.hasDrawing, createdAt: prev.createdAt || now, updatedAt: now };
+  S.scenes[sid] = data;
+  if (isNew){ S.justCreated.add(sid); setTimeout(() => S.justCreated.delete(sid), 15000); }
+  const order = orderedIds();
+  S.selId = sid; S.dirty = false; S.draft = { title, body };
+  clearDraftLocal();
+  renderBoard(); renderEditor(false);
+  try { await Store.setScene(S.workId, sid, data); } catch (e){ onWriteErr(e); S.dirty = true; renderEditorMeta(); return sid; }
+  await touchWork(order);
+  return sid;
+}
+$('#btn-save').addEventListener('click', async () => { await saveCurrent(); });
+$('#btn-new').addEventListener('click', async () => {
+  if (S.dirty) await saveCurrent();
+  S.selId = null; S.draft = { title: '', body: '' }; S.dirty = false;
+  renderBoard(); renderEditor(true);
+  if (narrowMQ.matches){ S.pane = 'memo'; applyLayout(); }
+  else if (!S.rightOpen){ S.rightOpen = true; applyLayout(); }
+  $('#in-title').focus();
+});
+$('#btn-del').addEventListener('click', async () => {
+  const sid = S.selId; if (!sid) return;
+  const s = S.scenes[sid] || {};
+  const r = await modal({ title: 'シーンを削除', text: '「' + (s.title || '（タイトルなし）') + '」を削除します。描いた絵も消え、元に戻せません。', buttons: [{ label: 'キャンセル', value: null }, { label: '削除する', value: 'ok', kind: 'dangerfill' }] });
+  if (r.value !== 'ok') return;
+  const order = orderedIds().filter((id) => id !== sid);
+  delete S.scenes[sid];
+  S.selId = null; S.draft = { title: '', body: '' }; S.dirty = false; clearDraftLocal();
+  renderBoard(); renderEditor(true);
+  try {
+    if (s.hasDrawing) await Store.deleteDrawing(S.workId, sid);
+    await Store.deleteScene(S.workId, sid);
+    await touchWork(order);
+  } catch (e){ onWriteErr(e); }
+});
+$('#btn-back').addEventListener('click', () => goWorks(false));
+$('#btn-draw').addEventListener('click', enterDraw);
+$('#memo-thumb').addEventListener('click', enterDraw);
+
+/* layout: collapse + narrow */
+function applyLayout(){
+  const narrow = narrowMQ.matches;
+  const board = $('#board-panel'), memo = $('#memo-panel');
+  if (narrow){
+    board.hidden = S.pane !== 'board'; memo.hidden = S.pane !== 'memo';
+    $('#strip-left').hidden = true; $('#strip-right').hidden = true;
+  } else {
+    board.hidden = !S.leftOpen; memo.hidden = !S.rightOpen;
+    $('#strip-left').hidden = S.leftOpen; $('#strip-right').hidden = S.rightOpen;
+  }
+  document.querySelectorAll('.narrow-tabs [data-pane]').forEach((b) => {
+    const on = b.dataset.pane === S.pane; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+}
+$('#collapse-left').addEventListener('click', () => { S.leftOpen = false; S.rightOpen = true; applyLayout(); });
+$('#collapse-right').addEventListener('click', () => { S.rightOpen = false; S.leftOpen = true; applyLayout(); });
+$('#strip-left').addEventListener('click', () => { S.leftOpen = true; applyLayout(); });
+$('#strip-right').addEventListener('click', () => { S.rightOpen = true; applyLayout(); });
+document.querySelectorAll('.narrow-tabs [data-pane]').forEach((b) => b.addEventListener('click', () => { S.pane = b.dataset.pane; applyLayout(); }));
+(narrowMQ.addEventListener ? narrowMQ.addEventListener.bind(narrowMQ, 'change') : narrowMQ.addListener.bind(narrowMQ))(() => { applyLayout(); sizeCanvas(); });
+
+/* reorder */
+function initSortable(){
+  if (!window.Sortable){ $('#board-hint').textContent = '並べ替え機能を読み込めませんでした。ページを開き直してください。'; return; }
+  window.Sortable.create($('#scene-list'), {
+    animation: 160, delay: 300, delayOnTouchOnly: false, touchStartThreshold: 8,
+    forceFallback: true, fallbackOnBody: true, fallbackTolerance: 3,
+    ghostClass: 'drag-ghost', chosenClass: 'drag-chosen', fallbackClass: 'drag-lifted',
+    scroll: true, bubbleScroll: true, scrollSensitivity: 80,
+    onChoose(){ try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} },
+    onStart(){ S.dragging = true; },
+    onEnd(ev){
+      S.dragging = false;
+      if (ev.oldIndex !== ev.newIndex){
+        S.dragEndAt = Date.now();
+        const ids = Array.from($('#scene-list').children).map((el) => el.dataset.id).filter(Boolean);
+        S.work = Object.assign({}, S.work, { order: ids });
+        touchWork(ids);
+      }
+      renderBoard(); renderEditorMeta();
+    }
+  });
+}
+
+/* ---------- draw ---------- */
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const CW = 1200, CH = 900;
+const SIZES = { 1: 3, 2: 7, 3: 14 }, ERASER = 36;
+const D = { base: null, strokes: [], cur: null, pointer: null, tool: 'pen', size: 2, color: '#1A1A1A', dirty: false, saveTimer: null };
+
+function sizeCanvas(){
+  if (S.view !== 'draw') return;
+  const st = $('#stage').getBoundingClientRect();
+  if (!st.width || !st.height) return;
+  let w = st.width, hgt = w * 3 / 4;
+  if (hgt > st.height){ hgt = st.height; w = hgt * 4 / 3; }
+  cv.style.width = Math.floor(w) + 'px'; cv.style.height = Math.floor(hgt) + 'px';
+}
+if (window.ResizeObserver) new ResizeObserver(sizeCanvas).observe($('#stage'));
+window.addEventListener('resize', sizeCanvas);
+
+function lastClearIndex(){ for (let i = D.strokes.length - 1; i >= 0; i--) if (D.strokes[i].clear) return i; return -1; }
+function isBlank(){ const c = lastClearIndex(); return (c >= 0 || !D.base) && D.strokes.length - (c + 1) === 0; }
+function redraw(){
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, CW, CH);
+  const c = lastClearIndex();
+  if (c < 0 && D.base) ctx.drawImage(D.base, 0, 0, CW, CH);
+  for (let i = c + 1; i < D.strokes.length; i++) paintStroke(D.strokes[i]);
+  updateToolState();
+}
+function strokeStyle(s){ ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = s.w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; }
+function paintStroke(s){
+  const p = s.pts; strokeStyle(s);
+  if (p.length === 1){ ctx.beginPath(); ctx.arc(p[0][0], p[0][1], s.w / 2, 0, Math.PI * 2); ctx.fill(); return; }
+  ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]);
+  for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
+  ctx.stroke();
+}
+function pos(e){ const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * CW / r.width, (e.clientY - r.top) * CH / r.height]; }
+cv.addEventListener('pointerdown', (e) => {
+  if (D.pointer !== null || S.drawLoading) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  D.pointer = e.pointerId;
+  const eraser = D.tool === 'eraser';
+  D.cur = { color: eraser ? '#FFFFFF' : D.color, w: eraser ? ERASER : SIZES[D.size], pts: [pos(e)] };
+  D.strokes.push(D.cur);
+  paintStroke(D.cur);
+});
+cv.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== D.pointer || !D.cur) return;
+  e.preventDefault();
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  strokeStyle(D.cur);
+  for (const ev of (evs.length ? evs : [e])){
+    const p = pos(ev), pts = D.cur.pts, last = pts[pts.length - 1];
+    if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 1.5) continue;
+    ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+    pts.push(p);
+  }
+});
+function endStroke(e){
+  if (e.pointerId !== D.pointer) return;
+  D.pointer = null; D.cur = null;
+  if (D.strokes.length > 160) flatten();
+  markDrawDirty();
+}
+cv.addEventListener('pointerup', endStroke);
+cv.addEventListener('pointercancel', endStroke);
+function flatten(){
+  const keep = 40, cut = D.strokes.length - keep;
+  const off = document.createElement('canvas'); off.width = CW; off.height = CH;
+  const keepStrokes = D.strokes.slice(cut);
+  D.strokes = D.strokes.slice(0, cut);
+  redraw();
+  off.getContext('2d').drawImage(cv, 0, 0);
+  const blank = isBlank();
+  D.base = blank ? null : off; D.strokes = keepStrokes; redraw();
+}
+function markDrawDirty(){
+  D.dirty = true; drawState('未保存');
+  clearTimeout(D.saveTimer); D.saveTimer = setTimeout(saveDrawing, 2500);
+  updateToolState();
+}
+function exportImage(){
+  let url = cv.toDataURL('image/png');
+  if (url.length > 230000) url = cv.toDataURL('image/jpeg', 0.85);
+  if (url.length > 230000) url = cv.toDataURL('image/jpeg', 0.6);
+  if (url.length > 230000){
+    const off = document.createElement('canvas'); off.width = 800; off.height = 600;
+    off.getContext('2d').drawImage(cv, 0, 0, 800, 600); url = off.toDataURL('image/jpeg', 0.6);
+  }
+  return url;
+}
+function makeThumb(){
+  const off = document.createElement('canvas'); off.width = 176; off.height = 132;
+  const c = off.getContext('2d'); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, 176, 132);
+  c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, 176, 132);
+  return off.toDataURL('image/jpeg', 0.75);
+}
+function saveSceneFields(sid, fields){
+  const prev = S.scenes[sid]; if (!prev) return Promise.resolve();
+  const data = Object.assign({}, prev, fields, { updatedAt: Date.now() });
+  S.scenes[sid] = data;
+  return Store.setScene(S.workId, sid, data);
+}
+let drawSaving = null;
+async function saveDrawing(){
+  clearTimeout(D.saveTimer);
+  if (drawSaving) await drawSaving;
+  if (!D.dirty || !S.drawSid) return;
+  D.dirty = false;
+  const wid = S.workId, sid = S.drawSid;
+  drawState('保存中…');
+  drawSaving = (async () => {
+    try {
+      if (isBlank()){
+        await Store.deleteDrawing(wid, sid);
+        await saveSceneFields(sid, { thumb: null, hasDrawing: false });
+      } else {
+        const img = exportImage(), thumb = makeThumb();
+        await Store.setDrawing(wid, sid, img);
+        await saveSceneFields(sid, { thumb, hasDrawing: true });
+      }
+      if (!D.dirty) drawState('保存済み');
+    } catch (e){ D.dirty = true; onWriteErr(e); drawState('保存できませんでした'); }
+  })();
+  await drawSaving; drawSaving = null;
+}
+function drawState(t){ $('#draw-state').textContent = t; }
+function updateToolState(){
+  document.querySelectorAll('.toolbar [data-size]').forEach((b) => {
+    const on = D.tool === 'pen' && String(D.size) === b.dataset.size;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.querySelector('.dot').style.background = D.color;
+  });
+  document.querySelectorAll('.toolbar [data-color]').forEach((b) => {
+    const on = D.color === b.dataset.color; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const er = $('#t-eraser'); er.classList.toggle('on', D.tool === 'eraser'); er.setAttribute('aria-pressed', D.tool === 'eraser' ? 'true' : 'false');
+  $('#t-undo').disabled = D.strokes.length === 0;
+  $('#t-clear').disabled = isBlank();
+}
+document.querySelectorAll('.toolbar [data-size]').forEach((b) => b.addEventListener('click', () => { D.tool = 'pen'; D.size = Number(b.dataset.size); updateToolState(); }));
+document.querySelectorAll('.toolbar [data-color]').forEach((b) => b.addEventListener('click', () => { D.color = b.dataset.color; D.tool = 'pen'; updateToolState(); }));
+$('#t-eraser').addEventListener('click', () => { D.tool = 'eraser'; updateToolState(); });
+$('#t-undo').addEventListener('click', () => { if (!D.strokes.length) return; D.strokes.pop(); redraw(); markDrawDirty(); });
+$('#t-clear').addEventListener('click', () => { if (isBlank()) return; D.strokes.push({ clear: true }); redraw(); markDrawDirty(); toast('全部消しました。「元に戻す」で戻せます'); });
+
+function renderBand(){
+  const sid = S.drawSid, s = S.scenes[sid] || {};
+  const idx = orderedIds().indexOf(sid) + 1;
+  $('#band-chip').textContent = idx > 0 ? 'シーン ' + idx : 'シーン';
+  $('#band-title').textContent = s.title || '（タイトルなし）';
+  $('#band-body').textContent = s.body || '（内容はまだありません）';
+}
+$('#band-toggle').addEventListener('click', () => {
+  const btn = $('#band-toggle'), open = btn.getAttribute('aria-expanded') !== 'true';
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  $('#band-toggle-label').textContent = open ? 'たたむ' : '全文を表示';
+  $('#band-body').classList.toggle('clamp', !open);
+  requestAnimationFrame(sizeCanvas);
+});
+async function enterDraw(){
+  let sid = S.selId;
+  if (!sid || S.dirty || !S.scenes[sid]) sid = await saveCurrent(true);
+  if (!sid) return;
+  S.drawSid = sid;
+  D.base = null; D.strokes = []; D.cur = null; D.pointer = null; D.dirty = false;
+  $('#band-toggle').setAttribute('aria-expanded', 'false'); $('#band-toggle-label').textContent = '全文を表示'; $('#band-body').classList.add('clamp');
+  renderBand(); redraw(); drawState('');
+  showView('draw');
+  const s = S.scenes[sid];
+  if (s && s.hasDrawing){
+    S.drawLoading = true; drawState('読み込み中…');
+    try {
+      const img = safeImg(await Store.getDrawing(S.workId, sid));
+      if (img && S.drawSid === sid){
+        await new Promise((res) => { const im = new Image(); im.onload = () => { D.base = im; res(); }; im.onerror = () => res(); im.src = img; });
+        redraw();
+      }
+      drawState('');
+    } catch (e){ console.error(e); drawState(''); toast('絵を読み込めませんでした。通信状況を確かめてください。'); }
+    S.drawLoading = false;
+  }
+}
+async function exitDraw(){
+  await saveDrawing();
+  S.drawSid = null;
+  showView('plot'); applyLayout(); renderBoard(); renderEditor(true);
+}
+$('#btn-done').addEventListener('click', exitDraw);
+$('#draw-strip').addEventListener('click', exitDraw);
+
+/* ---------- lifecycle ---------- */
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden'){ flushDraft(); if (S.view === 'draw') saveDrawing(); } });
+window.addEventListener('pagehide', () => { flushDraft(); });
+$('#btn-new-work').addEventListener('click', newWork);
+
+function start(){
+  setSync();
+  subs_works = Store.watchWorks((list, meta) => {
+    markFresh(meta);
+    S.works = list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    S.worksLoaded = true;
+    if (S.view === 'works') renderWorks();
+  }, onSubErr);
+  renderWorks();
+}
+let subs_works = null;
+
+/* ---------- backup: export / import ---------- */
+const LAST_EXPORT = 'plotcho:lastExport';
+function renderLastExport(){
+  const el = $('#last-export'), ts = Number(lsGet(LAST_EXPORT) || 0);
+  if (!ts){ el.textContent = 'まだ書き出していません。別の端末に移すときやバックアップに使います。'; el.classList.remove('old'); return; }
+  const days = (Date.now() - ts) / 86400000;
+  el.textContent = 'この端末で前回書き出したのは ' + fmtDate(ts) + (days >= 7 ? '（しばらく書き出していません）' : '');
+  el.classList.toggle('old', days >= 7);
+}
+function isIOS(){ return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+async function saveFile(blob, name){
+  if (isIOS() && navigator.canShare){
+    const f = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare({ files: [f] })){
+      try { await navigator.share({ files: [f], title: name }); return true; }
+      catch (e){ if (e && e.name === 'AbortError') return false; }
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+  return true;
+}
+$('#btn-export').addEventListener('click', async () => {
+  try {
+    const items = await Store.exportAll();
+    if (!items.length){ toast('書き出す作品がまだありません'); return; }
+    const d = new Date(), p = (n) => String(n).padStart(2, '0');
+    const name = 'plotcho-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
+    const payload = { format: 'plotcho-backup', version: 1, exportedAt: Date.now(), works: items };
+    const ok = await saveFile(new Blob([JSON.stringify(payload)], { type: 'application/json' }), name);
+    if (ok){ lsSet(LAST_EXPORT, String(Date.now())); renderLastExport(); toast('「' + name + '」を書き出しました'); }
+  } catch (e){ console.error(e); toast('書き出せませんでした。もう一度試してください。'); }
+});
+$('#btn-import').addEventListener('click', () => { $('#file-import').value = ''; $('#file-import').click(); });
+function str(v, max){ return typeof v === 'string' ? v.slice(0, max) : ''; }
+function num(v){ return typeof v === 'number' && isFinite(v) ? v : 0; }
+function idOk(v){ return typeof v === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(v); }
+function parseBackup(text){
+  const j = JSON.parse(text);
+  if (!j || j.format !== 'plotcho-backup' || !Array.isArray(j.works)) throw new Error('format');
+  const items = [];
+  for (const w of j.works){
+    if (!w || !idOk(w.id) || !w.work) continue;
+    const scenes = [];
+    for (const s of (Array.isArray(w.scenes) ? w.scenes : [])){
+      if (!s || !idOk(s.id) || !s.scene) continue;
+      const thumb = safeImg(s.scene.thumb), drawing = safeImg(s.drawing);
+      scenes.push({ id: s.id, drawing, scene: { title: str(s.scene.title, 500), body: str(s.scene.body, 100000), thumb, hasDrawing: !!drawing,
+        createdAt: num(s.scene.createdAt), updatedAt: num(s.scene.updatedAt) } });
+    }
+    items.push({ id: w.id, scenes, work: { title: str(w.work.title, 200), order: (Array.isArray(w.work.order) ? w.work.order : []).filter(idOk),
+      createdAt: num(w.work.createdAt), updatedAt: num(w.work.updatedAt) } });
+  }
+  return { items, exportedAt: num(j.exportedAt) };
+}
+$('#file-import').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  let parsed;
+  try { parsed = parseBackup(await file.text()); e.target.value = ''; }
+  catch (err){ toast('ぷろっちょで書き出したファイルではないため、読み込めません。'); return; }
+  const nScenes = parsed.items.reduce((n, it) => n + it.scenes.length, 0);
+  const hasLocal = S.works.length > 0;
+  const r = await modal({
+    title: 'ファイルを読み込む',
+    text: '「' + file.name + '」\n' + parsed.items.length + '作品・' + nScenes + 'シーン' + (parsed.exportedAt ? '（' + fmtDate(parsed.exportedAt) + 'に書き出し）' : '') +
+      (hasLocal ? '\n\nまとめる：シーンごとに新しいほうを残します。この端末にしかないシーンも残ります。\n置き換える：この端末の内容をすべて消して、ファイルと同じにします。' : ''),
+    buttons: hasLocal
+      ? [{ label: 'キャンセル', value: null }, { label: '置き換える', value: 'replace', kind: 'quiet danger' }, { label: 'まとめる', value: 'merge', kind: 'primary' }]
+      : [{ label: 'キャンセル', value: null }, { label: '読み込む', value: 'merge', kind: 'primary' }]
+  });
+  if (!r.value) return;
+  if (r.value === 'replace'){
+    const r2 = await modal({ title: '置き換えますか？', text: 'この端末にある作品・シーン・絵をすべて消して、ファイルの内容に置き換えます。元に戻せません。', buttons: [{ label: 'キャンセル', value: null }, { label: '置き換える', value: 'ok', kind: 'dangerfill' }] });
+    if (r2.value !== 'ok') return;
+  }
+  try { await Store.importAll(parsed.items, r.value); toast('読み込みました'); }
+  catch (err){ console.error(err); toast('読み込めませんでした。端末の空き容量を確かめてください。'); }
+});
+
+/* ---------- fullscreen ---------- */
+function fsEl(){ return document.fullscreenElement || document.webkitFullscreenElement || null; }
+function fsSupported(){
+  const standalone = window.matchMedia('(display-mode: fullscreen)').matches;
+  return !standalone && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+}
+function renderFs(){
+  const ok = fsSupported(), on = !!fsEl();
+  document.querySelectorAll('[data-fs]').forEach((b) => {
+    b.hidden = !ok; b.innerHTML = on ? ICON.fsOff : ICON.fsOn;
+    b.setAttribute('aria-label', on ? '全画面を終了' : '全画面にする'); b.title = on ? '全画面を終了' : '全画面にする';
+  });
+}
+document.querySelectorAll('[data-fs]').forEach((b) => b.addEventListener('click', async () => {
+  try {
+    if (fsEl()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const el = document.documentElement; await (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+  } catch (e){ toast('この画面では全画面にできません'); }
+}));
+document.addEventListener('fullscreenchange', () => { renderFs(); sizeCanvas(); });
+document.addEventListener('webkitfullscreenchange', () => { renderFs(); sizeCanvas(); });
+
+async function init(){
+  setSync(); renderWorks(); initSortable(); updateToolState(); renderLastExport(); renderFs();
+  try {
+    if (!window.indexedDB) throw new Error('no idb');
+    Store = await makeIdbStore(); S.storeMode = 'idb';
+  } catch (e){
+    console.error(e); Store = makeLocalStore(); S.storeMode = 'local';
+    toast('この端末では保存できる容量が少なめです。こまめに書き出してください。');
+  }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+    navigator.serviceWorker.register('./sw.js').catch((e) => console.error(e));
+  }
+  start();
+}
+init();
+})();
+</script>
+</body>
+</html>
