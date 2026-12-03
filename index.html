@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="ぷろっちょ">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./name.css">
 <link rel="icon" type="image/png" href="./favicon-32.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -226,6 +227,7 @@ input::placeholder,textarea::placeholder{color:var(--muted2)}
     <h1 class="app-name">ぷろっちょ</h1>
     <div class="grow"></div>
     <div class="sync" data-sync></div>
+    <button class="btn icon help-btn" type="button" data-help aria-label="ヘルプ" title="ヘルプ"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17.2v.1"/></svg></button>
     <button class="btn icon fs-btn" type="button" data-fs hidden></button>
   </header>
   <main class="works-main">
@@ -251,8 +253,13 @@ input::placeholder,textarea::placeholder{color:var(--muted2)}
     <button class="btn link" type="button" id="btn-back" aria-label="作品一覧に戻る"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span class="back-label">作品一覧</span></button>
     <div class="vsep"></div>
     <h1 class="work-title" id="work-title"></h1>
+    <div class="seg modeswitch" role="group" aria-label="画面の切り替え">
+      <button type="button" class="on" aria-pressed="true">プロット</button>
+      <button type="button" data-goto-name aria-pressed="false">ネーム</button>
+    </div>
     <div class="grow"></div>
     <div class="sync" data-sync></div>
+    <button class="btn icon help-btn" type="button" data-help aria-label="ヘルプ" title="ヘルプ"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17.2v.1"/></svg></button>
     <button class="btn icon fs-btn" type="button" data-fs hidden></button>
   </header>
   <div class="narrow-tabs">
@@ -267,6 +274,10 @@ input::placeholder,textarea::placeholder{color:var(--muted2)}
         <h2>ストーリーボード</h2>
         <span class="meta" id="scene-count"></span>
         <div class="grow"></div>
+        <div class="seg mini" id="board-mode" role="group" aria-label="見せ方">
+          <button type="button" data-bm="text">文字</button>
+          <button type="button" data-bm="pic">絵</button>
+        </div>
         <button class="btn ghost collapse-btn" type="button" id="collapse-left" aria-label="ストーリーボードをたたむ"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>たたむ</button>
       </div>
       <div class="list" id="scene-list"></div>
@@ -289,6 +300,7 @@ input::placeholder,textarea::placeholder{color:var(--muted2)}
         </div>
         <label for="in-title">タイトル</label>
         <input id="in-title" type="text" placeholder="シーンのタイトル" autocomplete="off" enterkeyhint="next">
+        <div class="memo-draw" id="memo-draw" hidden><p class="memo-draw-empty" id="memo-draw-empty" hidden>左のシーンを選ぶか「新規シーン」を押すと、ここに絵を描けます</p></div>
         <label for="in-body">内容</label>
         <textarea id="in-body" placeholder="このシーンで起きること、コマの内容など"></textarea>
       </div>
@@ -388,6 +400,10 @@ const S = {
 };
 let Store = null;
 const subs = {};
+const hooks = {};
+function emit(name, arg){ (hooks[name] || []).forEach((f) => { try { f(arg); } catch (e){ console.error(e); } }); }
+S.boardMode = lsGetEarly('plotcho:boardMode') === 'pic' ? 'pic' : 'text';
+function lsGetEarly(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
 const narrowMQ = window.matchMedia('(max-width: 759px)');
 
 /* ---------- helpers ---------- */
@@ -504,25 +520,31 @@ function onSubErr(e){
 function idbReq(r){ return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 function openIDB(){
   return new Promise((res, rej) => {
-    const r = indexedDB.open('plotcho', 1);
-    r.onupgradeneeded = () => { const d = r.result; ['works', 'scenes', 'drawings'].forEach((n) => { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); }); };
+    const r = indexedDB.open('plotcho', 2);
+    r.onupgradeneeded = () => { const d = r.result; ['works', 'scenes', 'drawings', 'pages', 'pagedraw'].forEach((n) => { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); }); };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
   });
 }
+function mergeOrder(fileNewer, fileOrder, curOrder, merged){
+  const first = fileNewer ? fileOrder : curOrder, second = fileNewer ? curOrder : fileOrder;
+  const order = [], seen = new Set();
+  for (const id of [].concat(first || [], second || [], Object.keys(merged).sort((a, b) => (merged[a].createdAt || 0) - (merged[b].createdAt || 0))))
+    if (merged[id] && !seen.has(id)){ seen.add(id); order.push(id); }
+  return order;
+}
 async function makeIdbStore(){
   const idb = await openIDB();
-  let cache = { works: {}, scenes: {} };
+  let cache = { works: {}, scenes: {}, pages: {} };
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const key = (wid, sid) => wid + '/' + sid;
+  function splitKey(k){ const i = String(k).indexOf('/'); return [String(k).slice(0, i), String(k).slice(i + 1)]; }
   async function load(){
-    const next = { works: {}, scenes: {} };
+    const next = { works: {}, scenes: {}, pages: {} };
     await new Promise((res, rej) => {
-      const t = idb.transaction(['works', 'scenes'], 'readonly');
+      const t = idb.transaction(['works', 'scenes', 'pages'], 'readonly');
       t.objectStore('works').openCursor().onsuccess = (e) => { const c = e.target.result; if (c){ next.works[c.key] = c.value; c.continue(); } };
-      t.objectStore('scenes').openCursor().onsuccess = (e) => {
-        const c = e.target.result;
-        if (c){ const i = String(c.key).indexOf('/'); const wid = String(c.key).slice(0, i), sid = String(c.key).slice(i + 1); (next.scenes[wid] = next.scenes[wid] || {})[sid] = c.value; c.continue(); }
-      };
+      t.objectStore('scenes').openCursor().onsuccess = (e) => { const c = e.target.result; if (c){ const [w, sid] = splitKey(c.key); (next.scenes[w] = next.scenes[w] || {})[sid] = c.value; c.continue(); } };
+      t.objectStore('pages').openCursor().onsuccess = (e) => { const c = e.target.result; if (c){ const [w, pid] = splitKey(c.key); (next.pages[w] = next.pages[w] || {})[pid] = c.value; c.continue(); } };
       t.oncomplete = res; t.onerror = () => rej(t.error);
     });
     cache = next;
@@ -540,66 +562,91 @@ async function makeIdbStore(){
   }
   function write(qkey, stores, fn){ return enqueue(qkey, () => tx(stores, fn)); }
   function scenesOf(wid){ return cache.scenes[wid] || {}; }
+  function pagesOf(wid){ return cache.pages[wid] || {}; }
+  async function readAll(store){
+    const out = {};
+    await new Promise((res, rej) => {
+      const t = idb.transaction(store, 'readonly');
+      t.objectStore(store).openCursor().onsuccess = (e) => { const c = e.target.result; if (c){ out[c.key] = c.value; c.continue(); } };
+      t.oncomplete = res; t.onerror = () => rej(t.error);
+    });
+    return out;
+  }
   return {
     mode: 'idb',
     watchWorks(cb){ return sub(() => cb(Object.entries(cache.works).map(([id, w]) => Object.assign({ id }, clone(w))), meta)); },
     watchWork(wid, cb){ return sub(() => cb(cache.works[wid] ? Object.assign({ id: wid }, clone(cache.works[wid])) : null, meta)); },
     watchScenes(wid, cb){ return sub(() => cb(clone(scenesOf(wid)), meta)); },
+    watchPages(wid, cb){ return sub(() => cb(clone(pagesOf(wid)), meta)); },
     setWork(wid, d){ cache.works[wid] = clone(d); notify(); return write('w/' + wid, ['works'], (t) => t.objectStore('works').put(clone(d), wid)); },
     setScene(wid, sid, d){ (cache.scenes[wid] = cache.scenes[wid] || {})[sid] = clone(d); notify(); return write('s/' + key(wid, sid), ['scenes'], (t) => t.objectStore('scenes').put(clone(d), key(wid, sid))); },
     deleteScene(wid, sid){ if (cache.scenes[wid]) delete cache.scenes[wid][sid]; notify(); return write('s/' + key(wid, sid), ['scenes'], (t) => t.objectStore('scenes').delete(key(wid, sid))); },
     async getDrawing(wid, sid){ return (await idbReq(idb.transaction('drawings', 'readonly').objectStore('drawings').get(key(wid, sid)))) || null; },
     setDrawing(wid, sid, img){ return write('d/' + key(wid, sid), ['drawings'], (t) => t.objectStore('drawings').put(img, key(wid, sid))); },
     deleteDrawing(wid, sid){ return write('d/' + key(wid, sid), ['drawings'], (t) => t.objectStore('drawings').delete(key(wid, sid))); },
+    setPage(wid, pid, d){ (cache.pages[wid] = cache.pages[wid] || {})[pid] = clone(d); notify(); return write('p/' + key(wid, pid), ['pages'], (t) => t.objectStore('pages').put(clone(d), key(wid, pid))); },
+    deletePage(wid, pid){
+      if (cache.pages[wid]) delete cache.pages[wid][pid]; notify();
+      return write('p/' + key(wid, pid), ['pages', 'pagedraw'], (t) => { t.objectStore('pages').delete(key(wid, pid)); t.objectStore('pagedraw').delete(key(wid, pid)); });
+    },
+    async getPageDrawing(wid, pid){ return (await idbReq(idb.transaction('pagedraw', 'readonly').objectStore('pagedraw').get(key(wid, pid)))) || null; },
+    setPageDrawing(wid, pid, img){ return write('pd/' + key(wid, pid), ['pagedraw'], (t) => t.objectStore('pagedraw').put(img, key(wid, pid))); },
+    deletePageDrawing(wid, pid){ return write('pd/' + key(wid, pid), ['pagedraw'], (t) => t.objectStore('pagedraw').delete(key(wid, pid))); },
     deleteWork(wid){
-      const sids = Object.keys(scenesOf(wid));
-      delete cache.works[wid]; delete cache.scenes[wid]; notify();
-      return write('w/' + wid, ['works', 'scenes', 'drawings'], (t) => {
+      const sids = Object.keys(scenesOf(wid)), pids = Object.keys(pagesOf(wid));
+      delete cache.works[wid]; delete cache.scenes[wid]; delete cache.pages[wid]; notify();
+      return write('w/' + wid, ['works', 'scenes', 'drawings', 'pages', 'pagedraw'], (t) => {
         t.objectStore('works').delete(wid);
         sids.forEach((sid) => { t.objectStore('scenes').delete(key(wid, sid)); t.objectStore('drawings').delete(key(wid, sid)); });
+        pids.forEach((pid) => { t.objectStore('pages').delete(key(wid, pid)); t.objectStore('pagedraw').delete(key(wid, pid)); });
       });
     },
     async exportAll(){
-      const drawings = {};
-      await new Promise((res, rej) => {
-        const t = idb.transaction('drawings', 'readonly');
-        t.objectStore('drawings').openCursor().onsuccess = (e) => { const c = e.target.result; if (c){ drawings[c.key] = c.value; c.continue(); } };
-        t.oncomplete = res; t.onerror = () => rej(t.error);
-      });
+      const drawings = await readAll('drawings'), pagedraw = await readAll('pagedraw');
       return Object.entries(cache.works).map(([id, w]) => ({ id, work: clone(w),
-        scenes: Object.entries(scenesOf(id)).map(([sid, s]) => ({ id: sid, scene: clone(s), drawing: drawings[key(id, sid)] || null })) }));
+        scenes: Object.entries(scenesOf(id)).map(([sid, s]) => ({ id: sid, scene: clone(s), drawing: drawings[key(id, sid)] || null })),
+        pages: Object.entries(pagesOf(id)).map(([pid, pg]) => ({ id: pid, page: clone(pg), drawing: pagedraw[key(id, pid)] || null })) }));
     },
     async importAll(items, mode){
-      const puts = { works: [], scenes: [], drawings: [], delDrawings: [] };
+      const puts = { works: [], scenes: [], drawings: [], delDrawings: [], pages: [], pagedraw: [], delPagedraw: [] };
       for (const it of items){
         const cur = mode === 'replace' ? null : cache.works[it.id];
         const curScenes = mode === 'replace' ? {} : scenesOf(it.id);
-        const merged = Object.assign({}, curScenes);
-        for (const s of it.scenes){
-          const c = curScenes[s.id];
-          if (!c || (s.scene.updatedAt || 0) > (c.updatedAt || 0)){
-            merged[s.id] = s.scene; puts.scenes.push([key(it.id, s.id), s.scene]);
-            if (s.drawing) puts.drawings.push([key(it.id, s.id), s.drawing]); else puts.delDrawings.push(key(it.id, s.id));
+        const curPages = mode === 'replace' ? {} : pagesOf(it.id);
+        const merged = Object.assign({}, curScenes), mergedP = Object.assign({}, curPages);
+        for (const sc of it.scenes){
+          const c = curScenes[sc.id];
+          if (!c || (sc.scene.updatedAt || 0) > (c.updatedAt || 0)){
+            merged[sc.id] = sc.scene; puts.scenes.push([key(it.id, sc.id), sc.scene]);
+            if (sc.drawing) puts.drawings.push([key(it.id, sc.id), sc.drawing]); else puts.delDrawings.push(key(it.id, sc.id));
+          }
+        }
+        for (const pg of (it.pages || [])){
+          const c = curPages[pg.id];
+          if (!c || (pg.page.updatedAt || 0) > (c.updatedAt || 0)){
+            mergedP[pg.id] = pg.page; puts.pages.push([key(it.id, pg.id), pg.page]);
+            if (pg.drawing) puts.pagedraw.push([key(it.id, pg.id), pg.drawing]); else puts.delPagedraw.push(key(it.id, pg.id));
           }
         }
         const fileNewer = !cur || (it.work.updatedAt || 0) >= (cur.updatedAt || 0);
-        const first = fileNewer ? it.work.order : cur.order, second = fileNewer ? (cur ? cur.order : []) : it.work.order;
-        const order = [], seen = new Set();
-        for (const id of [].concat(first || [], second || [], Object.keys(merged).sort((a, b) => (merged[a].createdAt || 0) - (merged[b].createdAt || 0))))
-          if (merged[id] && !seen.has(id)){ seen.add(id); order.push(id); }
+        const order = mergeOrder(fileNewer, it.work.order, cur ? cur.order : [], merged);
+        const pageOrder = mergeOrder(fileNewer, it.work.pageOrder, cur ? cur.pageOrder : [], mergedP);
         const baseW = fileNewer ? it.work : cur;
-        puts.works.push([it.id, { title: baseW.title || '無題の作品', order, count: order.length,
+        puts.works.push([it.id, { title: baseW.title || '無題の作品', order, count: order.length, pageOrder,
           preview: order.slice(0, 3).map((id) => merged[id].title || ''),
           createdAt: Math.min(it.work.createdAt || Date.now(), (cur && cur.createdAt) || Date.now()),
           updatedAt: Math.max(it.work.updatedAt || 0, (cur && cur.updatedAt) || 0) || Date.now() }]);
       }
-      await enqueue('import', () => tx(['works', 'scenes', 'drawings'], (t) => {
-        const W = t.objectStore('works'), Sc = t.objectStore('scenes'), Dr = t.objectStore('drawings');
-        if (mode === 'replace'){ W.clear(); Sc.clear(); Dr.clear(); }
+      await enqueue('import', () => tx(['works', 'scenes', 'drawings', 'pages', 'pagedraw'], (t) => {
+        const W = t.objectStore('works'), Sc = t.objectStore('scenes'), Dr = t.objectStore('drawings'), Pg = t.objectStore('pages'), Pd = t.objectStore('pagedraw');
+        if (mode === 'replace'){ W.clear(); Sc.clear(); Dr.clear(); Pg.clear(); Pd.clear(); }
         puts.works.forEach(([k, v]) => W.put(v, k));
         puts.scenes.forEach(([k, v]) => Sc.put(v, k));
         puts.drawings.forEach(([k, v]) => Dr.put(v, k));
         puts.delDrawings.forEach((k) => Dr.delete(k));
+        puts.pages.forEach(([k, v]) => Pg.put(v, k));
+        puts.pagedraw.forEach(([k, v]) => Pd.put(v, k));
+        puts.delPagedraw.forEach((k) => Pd.delete(k));
       }));
       await load(); notify();
     }
@@ -610,6 +657,7 @@ function makeLocalStore(){
   let data = null; // fallback when IndexedDB is unavailable
   try { data = JSON.parse(lsGet(KEY)); } catch (e) {}
   if (!data || typeof data !== 'object') data = { works: {}, scenes: {}, drawings: {} };
+  data.pages = data.pages || {}; data.pagedraw = data.pagedraw || {};
   const listeners = new Set();
   const meta = { fromCache: false, hasPendingWrites: false };
   function persist(){
@@ -623,27 +671,36 @@ function makeLocalStore(){
     watchWorks(cb){ return sub(() => cb(Object.entries(data.works).map(([id, w]) => Object.assign({ id }, clone(w))), meta)); },
     watchWork(wid, cb){ return sub(() => cb(data.works[wid] ? Object.assign({ id: wid }, clone(data.works[wid])) : null, meta)); },
     watchScenes(wid, cb){ return sub(() => cb(clone(data.scenes[wid] || {}), meta)); },
+    watchPages(wid, cb){ return sub(() => cb(clone(data.pages[wid] || {}), meta)); },
+    async setPage(wid, pid, d){ (data.pages[wid] = data.pages[wid] || {})[pid] = clone(d); persist(); },
+    async deletePage(wid, pid){ if (data.pages[wid]) delete data.pages[wid][pid]; if (data.pagedraw[wid]) delete data.pagedraw[wid][pid]; persist(); },
+    async getPageDrawing(wid, pid){ return (data.pagedraw[wid] || {})[pid] || null; },
+    async setPageDrawing(wid, pid, img){ (data.pagedraw[wid] = data.pagedraw[wid] || {})[pid] = img; persist(); },
+    async deletePageDrawing(wid, pid){ if (data.pagedraw[wid]) delete data.pagedraw[wid][pid]; persist(); },
     async setWork(wid, d){ data.works[wid] = clone(d); persist(); },
     async setScene(wid, sid, d){ (data.scenes[wid] = data.scenes[wid] || {})[sid] = clone(d); persist(); },
     async deleteScene(wid, sid){ if (data.scenes[wid]) delete data.scenes[wid][sid]; persist(); },
     async getDrawing(wid, sid){ return (data.drawings[wid] || {})[sid] || null; },
     async setDrawing(wid, sid, img){ (data.drawings[wid] = data.drawings[wid] || {})[sid] = img; persist(); },
     async deleteDrawing(wid, sid){ if (data.drawings[wid]) delete data.drawings[wid][sid]; persist(); },
-    async deleteWork(wid){ delete data.works[wid]; delete data.scenes[wid]; delete data.drawings[wid]; persist(); },
+    async deleteWork(wid){ delete data.works[wid]; delete data.scenes[wid]; delete data.drawings[wid]; delete data.pages[wid]; delete data.pagedraw[wid]; persist(); },
     async exportAll(){
       return Object.entries(data.works).map(([id, w]) => ({ id, work: clone(w),
-        scenes: Object.entries(data.scenes[id] || {}).map(([sid, s]) => ({ id: sid, scene: clone(s), drawing: (data.drawings[id] || {})[sid] || null })) }));
+        scenes: Object.entries(data.scenes[id] || {}).map(([sid, s]) => ({ id: sid, scene: clone(s), drawing: (data.drawings[id] || {})[sid] || null })),
+        pages: Object.entries(data.pages[id] || {}).map(([pid, pg]) => ({ id: pid, page: clone(pg), drawing: (data.pagedraw[id] || {})[pid] || null })) }));
     },
     async importAll(items, mode){
-      if (mode === 'replace') data = { works: {}, scenes: {}, drawings: {} };
+      if (mode === 'replace') data = { works: {}, scenes: {}, drawings: {}, pages: {}, pagedraw: {} };
       for (const it of items){
         const cur = data.works[it.id], sc = data.scenes[it.id] = data.scenes[it.id] || {}, dr = data.drawings[it.id] = data.drawings[it.id] || {};
         for (const s of it.scenes){ const c = sc[s.id]; if (!c || (s.scene.updatedAt || 0) > (c.updatedAt || 0)){ sc[s.id] = s.scene; if (s.drawing) dr[s.id] = s.drawing; else delete dr[s.id]; } }
+        const pg = data.pages[it.id] = data.pages[it.id] || {}, pd = data.pagedraw[it.id] = data.pagedraw[it.id] || {};
+        for (const x of (it.pages || [])){ const c = pg[x.id]; if (!c || (x.page.updatedAt || 0) > (c.updatedAt || 0)){ pg[x.id] = x.page; if (x.drawing) pd[x.id] = x.drawing; else delete pd[x.id]; } }
         const fileNewer = !cur || (it.work.updatedAt || 0) >= (cur.updatedAt || 0);
         const order = [], seen = new Set();
         for (const id of [].concat((fileNewer ? it.work.order : cur.order) || [], (fileNewer ? (cur ? cur.order : []) : it.work.order) || [], Object.keys(sc))) if (sc[id] && !seen.has(id)){ seen.add(id); order.push(id); }
         const b = fileNewer ? it.work : cur;
-        data.works[it.id] = { title: b.title || '無題の作品', order, count: order.length, preview: order.slice(0, 3).map((id) => sc[id].title || ''), createdAt: b.createdAt || Date.now(), updatedAt: Math.max(it.work.updatedAt || 0, (cur && cur.updatedAt) || 0) || Date.now() };
+        data.works[it.id] = { title: b.title || '無題の作品', order, count: order.length, pageOrder: mergeOrder(fileNewer, it.work.pageOrder, cur ? cur.pageOrder : [], pg), preview: order.slice(0, 3).map((id) => sc[id].title || ''), createdAt: b.createdAt || Date.now(), updatedAt: Math.max(it.work.updatedAt || 0, (cur && cur.updatedAt) || 0) || Date.now() };
       }
       persist();
     }
@@ -653,10 +710,9 @@ function makeLocalStore(){
 /* ---------- views ---------- */
 function showView(name){
   S.view = name;
-  $('#works-view').hidden = name !== 'works';
-  $('#plot-view').hidden = name !== 'plot';
-  $('#draw-view').hidden = name !== 'draw';
-  if (name === 'draw') requestAnimationFrame(sizeCanvas);
+  document.querySelectorAll('body > section.view').forEach((v) => { v.hidden = v.id !== name + '-view'; });
+  if (name === 'draw' || name === 'plot') requestAnimationFrame(sizeCanvas);
+  emit('view', name);
 }
 
 /* ---------- works ---------- */
@@ -691,7 +747,7 @@ async function newWork(){
   if (r.value !== 'ok') return;
   const title = r.input.trim() || '無題の作品';
   const id = 'w-' + uid36(), now = Date.now();
-  const data = { title, order: [], count: 0, preview: [], createdAt: now, updatedAt: now };
+  const data = { title, order: [], count: 0, pageOrder: [], preview: [], createdAt: now, updatedAt: now };
   S.works = [Object.assign({ id }, data)].concat(S.works.filter((w) => w.id !== id));
   Store.setWork(id, data).catch(onWriteErr);
   openWork(id);
@@ -713,7 +769,7 @@ async function workMenu(w){
 }
 
 /* ---------- plot ---------- */
-function closeWorkSubs(){ for (const k of Object.keys(subs)){ try { subs[k](); } catch (e) {} delete subs[k]; } }
+function closeWorkSubs(){ emit('close'); for (const k of Object.keys(subs)){ try { subs[k](); } catch (e) {} delete subs[k]; } }
 function openWork(id){
   closeWorkSubs();
   const known = S.works.find((w) => w.id === id);
@@ -726,6 +782,7 @@ function openWork(id){
     if (!w){ if (S.scenesLoaded && !(meta && meta.hasPendingWrites) && !(meta && meta.fromCache)){ toast('この作品は削除されました'); goWorks(true); } return; }
     S.work = Object.assign({}, w, { order: Array.isArray(w.order) ? w.order.slice() : [] });
     renderPlotHeader(); renderBoard(); renderEditorMeta();
+    emit('work');
   }, onSubErr);
   subs.scenes = Store.watchScenes(id, (m, meta) => {
     markFresh(meta);
@@ -742,11 +799,15 @@ function openWork(id){
     if (first && S.restored){ toast('前回の書きかけを復元しました'); S.restored = false; }
     renderBoard(); renderEditorMeta();
     if (S.view === 'draw') renderBand();
+    if (S.view === 'plot' && S.boardMode === 'pic' && S.drawSid !== S.selId) loadInline();
+    emit('scenes');
   }, onSubErr);
-  showView('plot'); applyLayout(); renderPlotHeader(); renderBoard(); renderEditor(true);
+  emit('open', id);
+  showView('plot'); applyLayout(); renderPlotHeader(); renderBoard(); renderEditor(true); applyBoardMode();
 }
 async function goWorks(skipSave){
   if (!skipSave && S.dirty) await saveCurrent();
+  await saveDrawing(); S.drawSid = null;
   closeWorkSubs();
   S.workId = null; S.work = null;
   showView('works'); renderWorks();
@@ -765,6 +826,7 @@ function touchWork(order){
   const ids = order || orderedIds();
   const w = {
     title: (S.work && S.work.title) || '無題の作品', order: ids, count: ids.length,
+    pageOrder: (S.work && Array.isArray(S.work.pageOrder)) ? S.work.pageOrder.slice() : [],
     preview: ids.slice(0, 3).map((id) => (S.scenes[id] && S.scenes[id].title) || ''),
     createdAt: (S.work && S.work.createdAt) || Date.now(), updatedAt: Date.now()
   };
@@ -783,7 +845,32 @@ function renderBoard(){
   $('#board-empty').hidden = !S.scenesLoaded || ids.length > 0;
   list.hidden = S.scenesLoaded && ids.length === 0;
 }
+const bigImgs = new Map();
+function sceneImage(sid, cb){
+  const s = S.scenes[sid]; if (!s || !s.hasDrawing){ cb(null); return; }
+  const hit = bigImgs.get(sid);
+  if (hit && hit.at === s.updatedAt){ cb(hit.src); return; }
+  cb(safeImg(s.thumb));
+  const wid = S.workId;
+  Store.getDrawing(wid, sid).then((img) => {
+    const src = safeImg(img); if (!src || S.workId !== wid) return;
+    bigImgs.set(sid, { at: s.updatedAt, src }); cb(src);
+  }).catch(() => {});
+}
+function picCardEl(id, i){
+  const s = S.scenes[id], sel = id === S.selId;
+  const img = h('img', { alt: '' }), frame = h('span', { class: 'pframe' });
+  sceneImage(id, (src) => { if (src){ img.src = src; if (!img.isConnected || !frame.contains(img)) frame.replaceChildren(img); } });
+  if (!s.hasDrawing) frame.append(h('span', { class: 'pnone', text: 'まだ絵がありません' }));
+  return h('button', { type: 'button', class: 'card pcard' + (sel ? ' sel' : ''), 'data-id': id, 'aria-current': sel ? 'true' : null, onclick: () => onCardTap(id) },
+    h('span', { class: 'no', text: String(i + 1) }),
+    frame,
+    h('span', { class: 'cbody' },
+      h('span', { class: 'ctitle-row' }, h('span', { class: 'ctitle', text: s.title || '（タイトルなし）' }), sel ? h('span', { class: 'badge', text: '編集中' }) : null),
+      h('span', { class: 'cdesc long', text: s.body || '（内容はまだありません）' })));
+}
 function cardEl(id, i){
+  if (S.boardMode === 'pic') return picCardEl(id, i);
   const s = S.scenes[id], sel = id === S.selId, src = safeImg(s.thumb);
   return h('button', { type: 'button', class: 'card' + (sel ? ' sel' : ''), 'data-id': id, 'aria-current': sel ? 'true' : null, onclick: () => onCardTap(id) },
     h('span', { class: 'grip', svg: ICON.grip }),
@@ -807,6 +894,7 @@ async function switchTo(id){
   S.selId = id; S.draft = { title: s.title || '', body: s.body || '' }; S.dirty = false;
   clearDraftLocal();
   renderBoard(); renderEditor(true);
+  if (S.boardMode === 'pic') await loadInline();
 }
 
 /* editor */
@@ -823,7 +911,7 @@ function renderEditorMeta(){
   $('#btn-save').disabled = !S.dirty;
   $('#save-state').textContent = S.dirty ? '未保存の変更があります' : (S.selId ? '保存済み' : '書いて保存すると、左に並びます');
   const s = S.selId && S.scenes[S.selId], src = s && safeImg(s.thumb);
-  $('#memo-thumb').hidden = !src;
+  $('#memo-thumb').hidden = !src || S.boardMode === 'pic';
   if (src) $('#memo-thumb-img').src = src;
 }
 let draftTimer = null;
@@ -876,6 +964,7 @@ $('#btn-save').addEventListener('click', async () => { await saveCurrent(); });
 $('#btn-new').addEventListener('click', async () => {
   if (S.dirty) await saveCurrent();
   S.selId = null; S.draft = { title: '', body: '' }; S.dirty = false;
+  if (S.boardMode === 'pic'){ await saveDrawing(); S.drawSid = null; await saveCurrent(true); await loadInline(); }
   renderBoard(); renderEditor(true);
   if (narrowMQ.matches){ S.pane = 'memo'; applyLayout(); }
   else if (!S.rightOpen){ S.rightOpen = true; applyLayout(); }
@@ -887,9 +976,10 @@ $('#btn-del').addEventListener('click', async () => {
   const r = await modal({ title: 'シーンを削除', text: '「' + (s.title || '（タイトルなし）') + '」を削除します。描いた絵も消え、元に戻せません。', buttons: [{ label: 'キャンセル', value: null }, { label: '削除する', value: 'ok', kind: 'dangerfill' }] });
   if (r.value !== 'ok') return;
   const order = orderedIds().filter((id) => id !== sid);
+  if (S.drawSid === sid){ clearTimeout(D.saveTimer); D.dirty = false; S.drawSid = null; D.base = null; D.strokes = []; redraw(); }
   delete S.scenes[sid];
   S.selId = null; S.draft = { title: '', body: '' }; S.dirty = false; clearDraftLocal();
-  renderBoard(); renderEditor(true);
+  renderBoard(); renderEditor(true); if (S.boardMode === 'pic') loadInline();
   try {
     if (s.hasDrawing) await Store.deleteDrawing(S.workId, sid);
     await Store.deleteScene(S.workId, sid);
@@ -952,7 +1042,7 @@ const SIZES = { 1: 3, 2: 7, 3: 14 }, ERASER = 36;
 const D = { base: null, strokes: [], cur: null, pointer: null, tool: 'pen', size: 2, color: '#1A1A1A', dirty: false, saveTimer: null };
 
 function sizeCanvas(){
-  if (S.view !== 'draw') return;
+  if (!cv.offsetParent) return;
   const st = $('#stage').getBoundingClientRect();
   if (!st.width || !st.height) return;
   let w = st.width, hgt = w * 3 / 4;
@@ -1038,10 +1128,10 @@ function exportImage(){
   return url;
 }
 function makeThumb(){
-  const off = document.createElement('canvas'); off.width = 176; off.height = 132;
-  const c = off.getContext('2d'); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, 176, 132);
-  c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, 176, 132);
-  return off.toDataURL('image/jpeg', 0.75);
+  const off = document.createElement('canvas'); off.width = 320; off.height = 240;
+  const c = off.getContext('2d'); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, 320, 240);
+  c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, 320, 240);
+  return off.toDataURL('image/jpeg', 0.78);
 }
 function saveSceneFields(sid, fields){
   const prev = S.scenes[sid]; if (!prev) return Promise.resolve();
@@ -1065,7 +1155,9 @@ async function saveDrawing(){
       } else {
         const img = exportImage(), thumb = makeThumb();
         await Store.setDrawing(wid, sid, img);
+        bigImgs.set(sid, { at: -1, src: img });
         await saveSceneFields(sid, { thumb, hasDrawing: true });
+        bigImgs.set(sid, { at: S.scenes[sid] && S.scenes[sid].updatedAt, src: img });
       }
       if (!D.dirty) drawState('保存済み');
     } catch (e){ D.dirty = true; onWriteErr(e); drawState('保存できませんでした'); }
@@ -1106,15 +1198,10 @@ $('#band-toggle').addEventListener('click', () => {
   $('#band-body').classList.toggle('clamp', !open);
   requestAnimationFrame(sizeCanvas);
 });
-async function enterDraw(){
-  let sid = S.selId;
-  if (!sid || S.dirty || !S.scenes[sid]) sid = await saveCurrent(true);
-  if (!sid) return;
+async function loadSceneDrawing(sid){
   S.drawSid = sid;
   D.base = null; D.strokes = []; D.cur = null; D.pointer = null; D.dirty = false;
-  $('#band-toggle').setAttribute('aria-expanded', 'false'); $('#band-toggle-label').textContent = '全文を表示'; $('#band-body').classList.add('clamp');
-  renderBand(); redraw(); drawState('');
-  showView('draw');
+  redraw(); drawState('');
   const s = S.scenes[sid];
   if (s && s.hasDrawing){
     S.drawLoading = true; drawState('読み込み中…');
@@ -1122,13 +1209,66 @@ async function enterDraw(){
       const img = safeImg(await Store.getDrawing(S.workId, sid));
       if (img && S.drawSid === sid){
         await new Promise((res) => { const im = new Image(); im.onload = () => { D.base = im; res(); }; im.onerror = () => res(); im.src = img; });
-        redraw();
+        if (S.drawSid === sid) redraw();
       }
       drawState('');
-    } catch (e){ console.error(e); drawState(''); toast('絵を読み込めませんでした。通信状況を確かめてください。'); }
+    } catch (e){ console.error(e); drawState(''); toast('絵を読み込めませんでした。'); }
     S.drawLoading = false;
   }
 }
+async function enterDraw(){
+  let sid = S.selId;
+  if (!sid || S.dirty || !S.scenes[sid]) sid = await saveCurrent(true);
+  if (!sid) return;
+  $('#band-toggle').setAttribute('aria-expanded', 'false'); $('#band-toggle-label').textContent = '全文を表示'; $('#band-body').classList.add('clamp');
+  S.drawSid = sid; renderBand();
+  showView('draw');
+  await loadSceneDrawing(sid);
+}
+/* picture mode: draw right inside the scene memo */
+let inlineOn = false, inlineBusy = null;
+function moveDrawTools(intoMemo){
+  const tb = document.querySelector('.toolbar'), st = $('#stage');
+  if (intoMemo) $('#memo-draw').append(tb, st);
+  else document.querySelector('#draw-view .draw-row').append(tb, st);
+}
+async function loadInline(){
+  if (inlineBusy) await inlineBusy;
+  inlineBusy = (async () => {
+    if (S.boardMode !== 'pic' || S.view !== 'plot') return;
+    if (!inlineOn){ moveDrawTools(true); inlineOn = true; }
+    $('#memo-draw').hidden = false;
+    const sid = S.selId && S.scenes[S.selId] ? S.selId : null;
+    $('#memo-draw-empty').hidden = !!sid;
+    $('#stage').hidden = !sid; document.querySelector('#memo-draw .toolbar').hidden = !sid;
+    if (sid === S.drawSid) { requestAnimationFrame(sizeCanvas); return; }
+    await saveDrawing();
+    if (!sid){ S.drawSid = null; return; }
+    await loadSceneDrawing(sid);
+    requestAnimationFrame(sizeCanvas);
+  })();
+  await inlineBusy; inlineBusy = null;
+}
+async function stopInline(){
+  await saveDrawing(); S.drawSid = null;
+  if (inlineOn){ moveDrawTools(false); inlineOn = false; $('#stage').hidden = false; document.querySelector('#draw-view .toolbar').hidden = false; }
+  $('#memo-draw').hidden = true;
+}
+function applyBoardMode(){
+  const pic = S.boardMode === 'pic';
+  document.querySelectorAll('#board-mode [data-bm]').forEach((b) => { const on = b.dataset.bm === S.boardMode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  $('#memo-panel').classList.toggle('pic', pic);
+  $('#board-panel').classList.toggle('pic', pic);
+  renderEditorMeta();
+  if (pic) return loadInline(); else return stopInline();
+}
+async function setBoardMode(m){
+  if (S.boardMode === m) return;
+  S.boardMode = m; lsSet('plotcho:boardMode', m);
+  renderBoard(); await applyBoardMode();
+  emit('boardMode', m);
+}
+document.querySelectorAll('#board-mode [data-bm]').forEach((b) => b.addEventListener('click', () => setBoardMode(b.dataset.bm)));
 async function exitDraw(){
   await saveDrawing();
   S.drawSid = null;
@@ -1138,7 +1278,7 @@ $('#btn-done').addEventListener('click', exitDraw);
 $('#draw-strip').addEventListener('click', exitDraw);
 
 /* ---------- lifecycle ---------- */
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden'){ flushDraft(); if (S.view === 'draw') saveDrawing(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden'){ flushDraft(); if (S.drawSid) saveDrawing(); emit('hide'); } });
 window.addEventListener('pagehide', () => { flushDraft(); });
 $('#btn-new-work').addEventListener('click', newWork);
 
@@ -1166,7 +1306,7 @@ function renderLastExport(){
 function isIOS(){ return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 async function saveFile(blob, name){
   if (isIOS() && navigator.canShare){
-    const f = new File([blob], name, { type: 'application/json' });
+    const f = new File([blob], name, { type: blob.type || 'application/octet-stream' });
     if (navigator.canShare({ files: [f] })){
       try { await navigator.share({ files: [f], title: name }); return true; }
       catch (e){ if (e && e.name === 'AbortError') return false; }
@@ -1183,7 +1323,8 @@ $('#btn-export').addEventListener('click', async () => {
     if (!items.length){ toast('書き出す作品がまだありません'); return; }
     const d = new Date(), p = (n) => String(n).padStart(2, '0');
     const name = 'plotcho-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
-    const payload = { format: 'plotcho-backup', version: 1, exportedAt: Date.now(), works: items };
+    emit('flush');
+    const payload = { format: 'plotcho-backup', version: 2, exportedAt: Date.now(), works: items };
     const ok = await saveFile(new Blob([JSON.stringify(payload)], { type: 'application/json' }), name);
     if (ok){ lsSet(LAST_EXPORT, String(Date.now())); renderLastExport(); toast('「' + name + '」を書き出しました'); }
   } catch (e){ console.error(e); toast('書き出せませんでした。もう一度試してください。'); }
@@ -1205,7 +1346,17 @@ function parseBackup(text){
       scenes.push({ id: s.id, drawing, scene: { title: str(s.scene.title, 500), body: str(s.scene.body, 100000), thumb, hasDrawing: !!drawing,
         createdAt: num(s.scene.createdAt), updatedAt: num(s.scene.updatedAt) } });
     }
-    items.push({ id: w.id, scenes, work: { title: str(w.work.title, 200), order: (Array.isArray(w.work.order) ? w.work.order : []).filter(idOk),
+    const pages = [];
+    const clean = window.PlotchoName && window.PlotchoName.sanitizePage;
+    for (const pg of (Array.isArray(w.pages) ? w.pages : [])){
+      if (!pg || !idOk(pg.id) || !pg.page || !clean) continue;
+      const page = clean(pg.page); if (!page) continue;
+      const drawing = typeof pg.drawing === 'string' && /^data:image\/png;base64,/.test(pg.drawing) ? pg.drawing : null;
+      page.hasDrawing = !!drawing;
+      pages.push({ id: pg.id, page, drawing });
+    }
+    items.push({ id: w.id, scenes, pages, work: { title: str(w.work.title, 200), order: (Array.isArray(w.work.order) ? w.work.order : []).filter(idOk),
+      pageOrder: (Array.isArray(w.work.pageOrder) ? w.work.pageOrder : []).filter(idOk),
       createdAt: num(w.work.createdAt), updatedAt: num(w.work.updatedAt) } });
   }
   return { items, exportedAt: num(j.exportedAt) };
@@ -1216,21 +1367,22 @@ $('#file-import').addEventListener('change', async (e) => {
   try { parsed = parseBackup(await file.text()); e.target.value = ''; }
   catch (err){ toast('ぷろっちょで書き出したファイルではないため、読み込めません。'); return; }
   const nScenes = parsed.items.reduce((n, it) => n + it.scenes.length, 0);
+  const nPages = parsed.items.reduce((n, it) => n + it.pages.length, 0);
   const hasLocal = S.works.length > 0;
   const r = await modal({
     title: 'ファイルを読み込む',
-    text: '「' + file.name + '」\n' + parsed.items.length + '作品・' + nScenes + 'シーン' + (parsed.exportedAt ? '（' + fmtDate(parsed.exportedAt) + 'に書き出し）' : '') +
-      (hasLocal ? '\n\nまとめる：シーンごとに新しいほうを残します。この端末にしかないシーンも残ります。\n置き換える：この端末の内容をすべて消して、ファイルと同じにします。' : ''),
+    text: '「' + file.name + '」\n' + parsed.items.length + '作品・' + nScenes + 'シーン' + (nPages ? '・ネーム' + nPages + 'ページ' : '') + (parsed.exportedAt ? '（' + fmtDate(parsed.exportedAt) + 'に書き出し）' : '') +
+      (hasLocal ? '\n\nまとめる：シーンやページごとに新しいほうを残します。この端末にしかないものも残ります。\n置き換える：この端末の内容をすべて消して、ファイルと同じにします。' : ''),
     buttons: hasLocal
       ? [{ label: 'キャンセル', value: null }, { label: '置き換える', value: 'replace', kind: 'quiet danger' }, { label: 'まとめる', value: 'merge', kind: 'primary' }]
       : [{ label: 'キャンセル', value: null }, { label: '読み込む', value: 'merge', kind: 'primary' }]
   });
   if (!r.value) return;
   if (r.value === 'replace'){
-    const r2 = await modal({ title: '置き換えますか？', text: 'この端末にある作品・シーン・絵をすべて消して、ファイルの内容に置き換えます。元に戻せません。', buttons: [{ label: 'キャンセル', value: null }, { label: '置き換える', value: 'ok', kind: 'dangerfill' }] });
+    const r2 = await modal({ title: '置き換えますか？', text: 'この端末にある作品・シーン・絵・ネームをすべて消して、ファイルの内容に置き換えます。元に戻せません。', buttons: [{ label: 'キャンセル', value: null }, { label: '置き換える', value: 'ok', kind: 'dangerfill' }] });
     if (r2.value !== 'ok') return;
   }
-  try { await Store.importAll(parsed.items, r.value); toast('読み込みました'); }
+  try { emit('flush'); await Store.importAll(parsed.items, r.value); toast('読み込みました'); }
   catch (err){ console.error(err); toast('読み込めませんでした。端末の空き容量を確かめてください。'); }
 });
 
@@ -1256,6 +1408,14 @@ document.querySelectorAll('[data-fs]').forEach((b) => b.addEventListener('click'
 document.addEventListener('fullscreenchange', () => { renderFs(); sizeCanvas(); });
 document.addEventListener('webkitfullscreenchange', () => { renderFs(); sizeCanvas(); });
 
+window.Plotcho = {
+  S, $, h, ICON, subs,
+  get Store(){ return Store; },
+  on(name, fn){ (hooks[name] = hooks[name] || []).push(fn); },
+  toast, modal, uid36, fmtDate, safeImg, lsGet, lsSet, saveFile, onWriteErr, showView, orderedIds, touchWork, goWorks, sceneImage, setBoardMode,
+  async leavePlot(){ if (S.dirty) await saveCurrent(); await saveDrawing(); S.drawSid = null; },
+  enterPlot(){ showView('plot'); applyLayout(); renderPlotHeader(); renderBoard(); renderEditor(true); applyBoardMode(); }
+};
 async function init(){
   setSync(); renderWorks(); initSortable(); updateToolState(); renderLastExport(); renderFs();
   try {
@@ -1274,5 +1434,6 @@ async function init(){
 init();
 })();
 </script>
+<script src="./name.js"></script>
 </body>
 </html>
