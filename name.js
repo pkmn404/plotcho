@@ -32,11 +32,44 @@ const I = {
   trash: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
   eraser: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20h12"/><path d="M4.5 15.5l9-9a1.5 1.5 0 0 1 2.1 0l3.9 3.9a1.5 1.5 0 0 1 0 2.1L12 20H8.5z"/><path d="M9 11l5 5"/></svg>'
 };
-function figSvg(kind, flip){
-  const t = flip ? ' style="transform:scaleX(-1)"' : '';
-  const st = 'stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
-  if (kind === 'face') return '<svg viewBox="0 0 100 110" preserveAspectRatio="none" aria-hidden="true"' + t + '><path d="' + FACE.neck + '" fill="none" ' + st + '/><path d="' + FACE.face + '" fill="' + SKIN + '" ' + st + '/><path d="' + FACE.hair + '" fill="' + HAIR + '" ' + st + '/><circle cx="58" cy="54" r="3" fill="#1A1A1A"/><circle cx="74" cy="54" r="3" fill="#1A1A1A"/></svg>';
-  return '<svg viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true"' + t + '><circle cx="20" cy="10" r="8" fill="' + SKIN + '" ' + st + '/><circle cx="24.5" cy="9" r="1.3" fill="#1A1A1A"/><path d="' + BODY.path + '" fill="' + SKIN + '" ' + st + '/></svg>';
+const FIG_COLORS = [
+  { c: null, name: '色なし' }, { c: '#F2A99B', name: '赤' }, { c: '#F5C98A', name: 'オレンジ' }, { c: '#EEDC7A', name: '黄' },
+  { c: '#A9D69A', name: '緑' }, { c: '#9DC0EE', name: '青' }, { c: '#C6AEEA', name: '紫' }, { c: '#F2ADCB', name: 'ピンク' }, { c: '#B9977A', name: '茶' }
+];
+const POSES = ['front', 'side', 'back'];
+function circ(cx, cy, r){ return 'M' + (cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2 * r) + ' 0Z'; }
+/* every figure is a list of paths: [d, fill or null, stroke?] in its own box (body 40x100, face 100x110) */
+function figParts(f){
+  const pose = POSES.includes(f.pose) ? f.pose : 'front', col = f.color || null;
+  if (f.kind === 'face'){
+    const hair = col || HAIR;
+    if (pose === 'side') return [
+      ['M44 84V110M62 84V110', null, true],
+      ['M30 50Q28 14 58 12Q84 12 85 40L91 53L85 57Q84 80 62 88Q34 86 30 50Z', SKIN, true],
+      ['M26 50Q20 6 58 6Q88 6 86 34Q70 22 52 26Q42 32 40 52Q34 60 26 50Z', hair, true],
+      ['M44 52Q36 55 41 64', null, true],
+      [circ(74, 50, 3), INK, false]];
+    if (pose === 'back') return [
+      ['M40 84V110M64 84V110', null, true],
+      ['M22 48Q22 8 52 8Q82 8 80 50Q78 84 52 88Q26 84 22 48Z', hair, true],
+      ['M42 18Q50 50 44 82M62 16Q64 50 58 84', null, true]];
+    return [
+      [FACE.neck, null, true], [FACE.face, SKIN, true], [FACE.hair, hair, true],
+      [circ(58, 54, 3), INK, false], [circ(74, 54, 3), INK, false]];
+  }
+  const torso = col || SKIN;
+  if (pose === 'side') return [
+    ['M14 23Q21 19 26 23L27.5 55L23.5 56L23 97L17.5 97L17 56L14 55Z', torso, true],
+    ['M21 27Q24 40 22 51', null, true],
+    [circ(20, 10, 8), SKIN, true], ['M27.6 8L30.4 11L27.6 12.6', null, true], [circ(25.6, 9, 1.3), INK, false]];
+  if (pose === 'back') return [
+    [BODY.path, torso, true], ['M20 25V54', null, true], [circ(20, 10, 8), HAIR, true]];
+  return [[BODY.path, torso, true], [circ(20, 10, 8), SKIN, true], [circ(24.5, 9, 1.3), INK, false]];
+}
+function figSvg(f){
+  const face = f.kind === 'face', t = f.flip ? ' style="transform:scaleX(-1)"' : '';
+  return '<svg viewBox="0 0 ' + (face ? '100 110' : '40 100') + '" preserveAspectRatio="none" aria-hidden="true"' + t + '>' +
+    figParts(f).map(([d, fill, st]) => '<path d="' + d + '" fill="' + (fill || 'none') + '"' + (st ? ' stroke="#1A1A1A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"' : '') + '/>').join('') + '</svg>';
 }
 function iconFig(kind){
   return kind === 'face'
@@ -532,7 +565,7 @@ function buildPage(page, opt){
     page.figs.forEach((f) => {
       if (f.panel !== pid) return;
       const fon = !!sel && sel.kind === 'fig' && sel.id === f.id;
-      const fe = h(interactive ? 'button' : 'span', { class: 'nfig' + (fon ? ' sel' : ''), 'aria-label': interactive ? (f.kind === 'face' ? '人物（顔）' : '人物（全身）') : null, type: interactive ? 'button' : null, svg: figSvg(f.kind, f.flip) });
+      const fe = h(interactive ? 'button' : 'span', { class: 'nfig' + (fon ? ' sel' : ''), 'aria-label': interactive ? figLabel(f) : null, type: interactive ? 'button' : null, svg: figSvg(f) });
       Object.assign(fe.style, { left: (f.cx - r.x) * s + 'px', top: (f.cy - r.y) * s + 'px', width: figW(f) * s + 'px', height: f.h * s + 'px' });
       if (!interactive) fe.style.borderWidth = '0';
       if (interactive){ fe.addEventListener('pointerdown', (e) => dragFig(e, f.id)); fe.addEventListener('click', () => { if (!N.sel || N.sel.id !== f.id) select('fig', f.id); }); }
@@ -915,8 +948,14 @@ function context(page){
     size.value = String(Math.round(f.h));
     size.addEventListener('input', () => { f.h = Number(size.value); savePage(N.cur); renderPage(); });
     out.push(
-      h('span', { class: 'thead', text: f.kind === 'face' ? '人物（顔）を選択中' : '人物（全身）を選択中' }),
-      h('p', { class: 'tnote', text: '指でドラッグして動かせます。2本指で広げる・縮めるか、青い四角を引っぱると大きさが変わります。コマからはみ出した部分は、コマの枠で切り取られます。' }),
+      h('span', { class: 'thead', text: figLabel(f) + 'を選択中' }),
+      h('p', { class: 'tnote', text: '指でドラッグして動かせます。2本指で広げる・縮めるか、青い四角を引っぱると大きさが変わります。向きは「左右反転」と組み合わせて使えます。' }),
+      h('div', { class: 'tsec' }, h('span', { class: 'thead', text: '向き' }),
+        h('div', { class: 'tgrid' }, ...POSES.map((ps) => tb(POSE_NAMES[f.kind][ps], { on: (f.pose || 'front') === ps, onclick: () => { f.pose = ps; savePage(N.cur); renderPage(); renderTools(); } })))),
+      h('div', { class: 'tsec' }, h('span', { class: 'thead', text: '色（キャラ分け用）' }),
+        h('div', { class: 'ncolors', role: 'group', 'aria-label': '色' }, ...FIG_COLORS.map((fc) => h('button', { type: 'button', class: 'ncolor' + ((f.color || null) === fc.c ? ' on' : '') + (fc.c ? '' : ' none'),
+          'aria-label': fc.name, 'aria-pressed': (f.color || null) === fc.c ? 'true' : 'false', title: fc.name, style: fc.c ? 'background:' + fc.c : null,
+          onclick: () => { f.color = fc.c; savePage(N.cur); renderPage(); renderTools(); } })))),
       h('div', { class: 'tsec' }, h('label', { class: 'thead', for: 'nm-fsize', text: '大きさ' }), size),
       h('div', { class: 'tgrid' },
         tb('左右反転', { onclick: () => { f.flip = !f.flip; savePage(N.cur); renderPage(); } }),
@@ -956,6 +995,8 @@ function context(page){
   out.push(h('p', { class: 'tnote', text: 'コマ・人物・吹き出しをタップすると、ここに道具が出ます。' }));
   return out;
 }
+const POSE_NAMES = { body: { front: '正面', side: '横向き', back: '後ろ姿' }, face: { front: '正面', side: '横顔', back: '後頭部' } };
+function figLabel(f){ const k = f.kind === 'face' ? 'face' : 'body'; const ps = POSE_NAMES[k][f.pose || 'front']; return (k === 'face' ? '人物（顔' : '人物（全身') + (ps === '正面' ? '' : '・' + ps) + '）'; }
 function setVert(b, v){
   if (!!b.vert === v) return;
   b.vert = v; const a = Math.min(b.w, b.h), c = Math.max(b.w, b.h);
@@ -1058,15 +1099,7 @@ function drawFigure(g, f){
   const face = f.kind === 'face', vw = face ? FACE.vw : BODY.vw, vh = face ? FACE.vh : BODY.vh, sc = f.h / vh, w = vw * sc;
   g.save(); g.translate(f.cx, f.cy); if (f.flip) g.scale(-1, 1); g.translate(-w / 2, -f.h / 2); g.scale(sc, sc);
   g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 2.4 / sc;
-  const fs = (d, fill) => { const p = new Path2D(d); if (fill){ g.fillStyle = fill; g.fill(p); } g.stroke(p); };
-  if (face){
-    fs(FACE.neck, null); fs(FACE.face, SKIN); fs(FACE.hair, HAIR);
-    g.fillStyle = INK; [[58, 54], [74, 54]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill(); });
-  } else {
-    g.beginPath(); g.arc(20, 10, 8, 0, Math.PI * 2); g.fillStyle = SKIN; g.fill(); g.stroke();
-    g.fillStyle = INK; g.beginPath(); g.arc(24.5, 9, 1.3, 0, Math.PI * 2); g.fill();
-    fs(BODY.path, SKIN);
-  }
+  figParts(f).forEach(([d, fill, st]) => { const p = new Path2D(d); if (fill){ g.fillStyle = fill; g.fill(p); } if (st) g.stroke(p); });
   g.restore();
 }
 const ROT = new Set(['ー', '―', '…', '‥', '〜', '～', '−', '-', '（', '）', '(', ')', '「', '」', '『', '』', '【', '】', '〔', '〕', '＝', '=', '→', '←']);
@@ -1164,7 +1197,8 @@ function sanitizePage(p){
   const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
   const figs = (Array.isArray(p.figs) ? p.figs : []).slice(0, 200).filter((f) => f && idOk(f.id) && (f.kind === 'body' || f.kind === 'face')).map((f) => ({
     id: f.id, kind: f.kind, panel: leaves.has(f.panel) ? f.panel : first,
-    cx: num(f.cx, -2000, 3000, W / 2), cy: num(f.cy, -2000, 4000, H / 2), h: num(f.h, 8, 4000, 200), flip: !!f.flip }));
+    cx: num(f.cx, -2000, 3000, W / 2), cy: num(f.cy, -2000, 4000, H / 2), h: num(f.h, 8, 4000, 200), flip: !!f.flip,
+    pose: POSES.includes(f.pose) ? f.pose : 'front', color: FIG_COLORS.some((x) => x.c && x.c === f.color) ? f.color : null }));
   const balloons = (Array.isArray(p.balloons) ? p.balloons : []).slice(0, 200).filter((b) => b && idOk(b.id)).map((b) => ({
     id: b.id, x: num(b.x, -500, 1500, W / 2), y: num(b.y, -500, 2000, H / 2), w: num(b.w, 20, 1400, 120), h: num(b.h, 20, 1400, 190),
     shape: SHAPES.some((s) => s.id === b.shape) ? b.shape : 'normal', vert: !!b.vert, text: str(b.text, 2000),
