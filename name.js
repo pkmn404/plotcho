@@ -494,6 +494,8 @@ function renderPlot(){
   if (N.dragging){ N.plotPending = true; return; }
   N.plotPending = false;
   const pic = S.boardMode === 'pic';
+  const wc = S.work && ['yellow', 'pink', 'orange', 'green', 'blue', 'purple'].includes(S.work.color) ? S.work.color : null;
+  ['nm-plot', 'nm-strip'].forEach((id) => { const el = $('#' + id); if (!el) return; ['yellow', 'pink', 'orange', 'green', 'blue', 'purple'].forEach((k) => el.classList.toggle('c-' + k, k === wc)); });
   document.querySelectorAll('#nm-bm [data-bm]').forEach((b) => { const on = b.dataset.bm === S.boardMode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   const ids = P.orderedIds(), list = $('#nm-scenes');
   if (N.curScene && !S.scenes[N.curScene]) N.curScene = null;

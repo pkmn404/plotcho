@@ -1,5 +1,5 @@
 // ぷろっちょ service worker: lets the app open without a connection.
-const CACHE = 'plotcho-v4';
+const CACHE = 'plotcho-v5';
 const ASSETS = ['./', './index.html', './name.js', './expr.js', './name.css', './help.html', './img/fig1-yonkoma.webp', './img/fig2-komakara-page.webp', './img/fig3-sandan.webp', './img/fig4-koma-wari.webp', './img/fig5-qa.webp', './img/fig6-misekata.webp', './sortable.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 
 self.addEventListener('install', (e) => {

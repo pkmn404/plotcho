@@ -207,3 +207,4 @@
 .nxtab.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .nxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin-bottom:8px}
 .nxbtn svg{width:44px;height:44px}
+

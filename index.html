@@ -19,6 +19,8 @@
 <script src="./sortable.min.js"></script>
 <style>
 :root{
+  --st-yellow:#FFF3B0; --st-pink:#FFDDE8; --st-orange:#FFE2C4; --st-green:#DAF1D2; --st-blue:#D9E9FF; --st-purple:#E9DFFF;
+  --sb-yellow:#E2B714; --sb-pink:#E0628F; --sb-orange:#EC8A2E; --sb-green:#4FA63C; --sb-blue:#3F82DB; --sb-purple:#8A63DB;
   --bg:#E9E9E6; --surface:#FFFFFF; --surface2:#FAFAF8; --line:#D9D9D5; --line2:#ECECE8;
   --ink:#1A1A1A; --ink2:#3F3F3C; --muted:#5E5E5A; --muted2:#6E6E69; --grip:#B5B5B0;
   --accent:#2B4ACB; --accent-ink:#FFFFFF; --accent-soft:#E4E9FB; --accent-tint:#F1F4FE;
@@ -34,6 +36,8 @@
     --ink:#EDEDEA; --ink2:#D2D2CE; --muted:#A9A9A4; --muted2:#9C9C97; --grip:#5C5C60;
     --accent:#93A6FF; --accent-ink:#0E1430; --accent-soft:#2A3360; --accent-tint:#222946;
     --danger:#FF8F75; --seg:#2E2E33; --canvas-edge:#4A4A50; --scrim:rgba(0,0,0,.6);
+    --st-yellow:#463E1C; --st-pink:#4A2836; --st-orange:#4A321C; --st-green:#26402A; --st-blue:#21344D; --st-purple:#352B50;
+    --sb-yellow:#E8C84A; --sb-pink:#F08AB0; --sb-orange:#F2A25A; --sb-green:#7CC66B; --sb-blue:#6FA6EE; --sb-purple:#AE8FF0;
     color-scheme:dark;
   }
 }
@@ -42,6 +46,8 @@
   --ink:#EDEDEA; --ink2:#D2D2CE; --muted:#A9A9A4; --muted2:#9C9C97; --grip:#5C5C60;
   --accent:#93A6FF; --accent-ink:#0E1430; --accent-soft:#2A3360; --accent-tint:#222946;
   --danger:#FF8F75; --seg:#2E2E33; --canvas-edge:#4A4A50; --scrim:rgba(0,0,0,.6);
+  --st-yellow:#463E1C; --st-pink:#4A2836; --st-orange:#4A321C; --st-green:#26402A; --st-blue:#21344D; --st-purple:#352B50;
+  --sb-yellow:#E8C84A; --sb-pink:#F08AB0; --sb-orange:#F2A25A; --sb-green:#7CC66B; --sb-blue:#6FA6EE; --sb-purple:#AE8FF0;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -144,6 +150,31 @@ svg.i{width:18px;height:18px;flex-shrink:0}
 
 .memo-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:20px 24px 16px;overflow-y:auto}
 .memo-top{display:flex;align-items:center;gap:10px;min-height:40px}
+.wcard.c-yellow{background:var(--st-yellow);box-shadow:inset 7px 0 0 var(--sb-yellow)}
+.panel.c-yellow,.nm-plot.c-yellow,.nm-strip.c-yellow{background:var(--st-yellow);border-color:var(--sb-yellow);box-shadow:inset 0 5px 0 var(--sb-yellow)}
+.swatch.c-yellow{background:var(--st-yellow);border-color:var(--sb-yellow)}
+.wcard.c-pink{background:var(--st-pink);box-shadow:inset 7px 0 0 var(--sb-pink)}
+.panel.c-pink,.nm-plot.c-pink,.nm-strip.c-pink{background:var(--st-pink);border-color:var(--sb-pink);box-shadow:inset 0 5px 0 var(--sb-pink)}
+.swatch.c-pink{background:var(--st-pink);border-color:var(--sb-pink)}
+.wcard.c-orange{background:var(--st-orange);box-shadow:inset 7px 0 0 var(--sb-orange)}
+.panel.c-orange,.nm-plot.c-orange,.nm-strip.c-orange{background:var(--st-orange);border-color:var(--sb-orange);box-shadow:inset 0 5px 0 var(--sb-orange)}
+.swatch.c-orange{background:var(--st-orange);border-color:var(--sb-orange)}
+.wcard.c-green{background:var(--st-green);box-shadow:inset 7px 0 0 var(--sb-green)}
+.panel.c-green,.nm-plot.c-green,.nm-strip.c-green{background:var(--st-green);border-color:var(--sb-green);box-shadow:inset 0 5px 0 var(--sb-green)}
+.swatch.c-green{background:var(--st-green);border-color:var(--sb-green)}
+.wcard.c-blue{background:var(--st-blue);box-shadow:inset 7px 0 0 var(--sb-blue)}
+.panel.c-blue,.nm-plot.c-blue,.nm-strip.c-blue{background:var(--st-blue);border-color:var(--sb-blue);box-shadow:inset 0 5px 0 var(--sb-blue)}
+.swatch.c-blue{background:var(--st-blue);border-color:var(--sb-blue)}
+.wcard.c-purple{background:var(--st-purple);box-shadow:inset 7px 0 0 var(--sb-purple)}
+.panel.c-purple,.nm-plot.c-purple,.nm-strip.c-purple{background:var(--st-purple);border-color:var(--sb-purple);box-shadow:inset 0 5px 0 var(--sb-purple)}
+.swatch.c-purple{background:var(--st-purple);border-color:var(--sb-purple)}
+.swatches{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.swatch{width:34px;height:34px;flex-shrink:0;padding:0;border-radius:8px;border:2px solid var(--line);background:var(--surface);cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.swatch.c-none::after{content:'';position:absolute;left:50%;top:3px;bottom:3px;width:2px;background:var(--danger);transform:translateX(-50%) rotate(45deg)}
+.swatch[aria-pressed='true']{outline:3px solid var(--accent);outline-offset:2px}
+.swatch:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#m-colors{margin:4px 0 14px}
+@media (max-width:459px){ .bar{gap:6px} .bar .vsep{display:none} }
 .chip{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:4px 10px;border-radius:999px;white-space:nowrap}
 .memo-thumb{width:64px;height:48px;padding:0;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:#FFFFFF;cursor:pointer;flex-shrink:0}
 .memo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -368,6 +399,7 @@ input::placeholder,textarea::placeholder{color:var(--muted2)}
     <h3 id="m-title"></h3>
     <p id="m-text"></p>
     <input id="m-input" type="text" autocomplete="off">
+    <div class="swatches" id="m-colors" role="group" aria-label="付箋の色" hidden></div>
     <div class="mbtns" id="m-btns"></div>
   </div>
 </div>
@@ -377,6 +409,14 @@ input::placeholder,textarea::placeholder{color:var(--muted2)}
 (function(){
 'use strict';
 const $ = (s) => document.querySelector(s);
+const STICKY = [['', 'なし'], ['yellow', '黄'], ['pink', 'ピンク'], ['orange', 'オレンジ'], ['green', '緑'], ['blue', '青'], ['purple', '紫']];
+const STICKY_KEYS = new Set(STICKY.map((x) => x[0]).filter(Boolean));
+const stickyOk = (c) => (typeof c === 'string' && STICKY_KEYS.has(c) ? c : null);
+const stickyCls = (c) => (stickyOk(c) ? ' c-' + c : '');
+function swatchRow(box, cur, onpick){
+  box.replaceChildren(...STICKY.map(([k, label]) => h('button', { type: 'button', class: 'swatch c-' + (k || 'none'), 'aria-pressed': (stickyOk(cur) || '') === k ? 'true' : 'false',
+    'aria-label': '付箋の色：' + label, title: label, onclick: () => onpick(k || null) })));
+}
 const ICON = {
   cloud: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z"/><path d="M9.5 13.5l2 2 3.5-3.5"/></svg>',
   cloudOff: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 4.25 4.25 0 0 0 7 18z"/><path d="M3 3l18 18"/></svg>',
@@ -444,6 +484,7 @@ function toast(msg){
 
 /* ---------- modal ---------- */
 let modalResolve = null;
+let modalColor;
 function modal(opts){
   return new Promise((resolve) => {
     modalResolve = resolve;
@@ -451,6 +492,9 @@ function modal(opts){
     const p = $('#m-text'); p.textContent = opts.text || ''; p.hidden = !opts.text;
     const inp = $('#m-input'); inp.hidden = !opts.input;
     if (opts.input){ inp.value = opts.input.value || ''; inp.placeholder = opts.input.placeholder || ''; }
+    const mc = $('#m-colors'); mc.hidden = !('colors' in opts);
+    modalColor = 'colors' in opts ? stickyOk(opts.colors) : undefined;
+    if ('colors' in opts){ const pick = (c) => { modalColor = c; swatchRow(mc, c, pick); }; swatchRow(mc, modalColor, pick); }
     const box = $('#m-btns'); box.replaceChildren();
     for (const b of opts.buttons){
       box.append(h('button', { type: 'button', class: 'btn ' + (b.kind || 'quiet'), text: b.label, onclick: () => closeModal(b.value) }));
@@ -459,10 +503,10 @@ function modal(opts){
     setTimeout(() => { (opts.input ? inp : box.lastChild).focus(); if (opts.input) inp.select(); }, 30);
   });
 }
-function closeModal(value){
+function closeModal(value, color){
   $('#modal').hidden = true;
   const r = modalResolve; modalResolve = null;
-  if (r) r({ value, input: $('#m-input').value });
+  if (r) r({ value, color: color !== undefined ? color : modalColor, input: $('#m-input').value });
 }
 $('#modal').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeModal(null);
@@ -632,7 +676,7 @@ async function makeIdbStore(){
         const order = mergeOrder(fileNewer, it.work.order, cur ? cur.order : [], merged);
         const pageOrder = mergeOrder(fileNewer, it.work.pageOrder, cur ? cur.pageOrder : [], mergedP);
         const baseW = fileNewer ? it.work : cur;
-        puts.works.push([it.id, { title: baseW.title || '無題の作品', order, count: order.length, pageOrder,
+        puts.works.push([it.id, { title: baseW.title || '無題の作品', color: stickyOk(baseW.color), order, count: order.length, pageOrder,
           preview: order.slice(0, 3).map((id) => merged[id].title || ''),
           createdAt: Math.min(it.work.createdAt || Date.now(), (cur && cur.createdAt) || Date.now()),
           updatedAt: Math.max(it.work.updatedAt || 0, (cur && cur.updatedAt) || 0) || Date.now() }]);
@@ -700,7 +744,7 @@ function makeLocalStore(){
         const order = [], seen = new Set();
         for (const id of [].concat((fileNewer ? it.work.order : cur.order) || [], (fileNewer ? (cur ? cur.order : []) : it.work.order) || [], Object.keys(sc))) if (sc[id] && !seen.has(id)){ seen.add(id); order.push(id); }
         const b = fileNewer ? it.work : cur;
-        data.works[it.id] = { title: b.title || '無題の作品', order, count: order.length, pageOrder: mergeOrder(fileNewer, it.work.pageOrder, cur ? cur.pageOrder : [], pg), preview: order.slice(0, 3).map((id) => sc[id].title || ''), createdAt: b.createdAt || Date.now(), updatedAt: Math.max(it.work.updatedAt || 0, (cur && cur.updatedAt) || 0) || Date.now() };
+        data.works[it.id] = { title: b.title || '無題の作品', color: stickyOk(b.color), order, count: order.length, pageOrder: mergeOrder(fileNewer, it.work.pageOrder, cur ? cur.pageOrder : [], pg), preview: order.slice(0, 3).map((id) => sc[id].title || ''), createdAt: b.createdAt || Date.now(), updatedAt: Math.max(it.work.updatedAt || 0, (cur && cur.updatedAt) || 0) || Date.now() };
       }
       persist();
     }
@@ -729,7 +773,7 @@ function renderWorks(){
       preview.forEach((t, i) => pv.append(h('span', { class: 'wline' }, h('b', { text: String(i + 1) }), h('span', { text: t || '（タイトルなし）' }))));
       if ((w.count || 0) > preview.length) pv.append(h('span', { class: 'wline' }, h('b', { text: '' }), h('span', { text: '…' })));
     } else pv.append(h('span', { class: 'wempty', text: 'まだシーンがありません' }));
-    grid.append(h('div', { class: 'wcard' },
+    grid.append(h('div', { class: 'wcard' + stickyCls(w.color) },
       h('button', { type: 'button', class: 'wcard-open', onclick: () => openWork(w.id) },
         h('span', { class: 'whead' },
           h('span', { class: 'wtitle', text: title }),
@@ -743,18 +787,24 @@ function renderWorks(){
   if (!S.works.length) body.prepend(h('p', { class: 'loading', text: 'まだ作品がありません。「新しい作品」から始めましょう。' }));
 }
 async function newWork(){
-  const r = await modal({ title: '新しい作品', input: { placeholder: '作品名' }, buttons: [{ label: 'キャンセル', value: null }, { label: '作成', value: 'ok', kind: 'primary' }] });
+  const r = await modal({ title: '新しい作品', input: { placeholder: '作品名' }, text: '下の作品名と、付箋の色を選んでください（色はあとから「…」で変えられます）', colors: null, buttons: [{ label: 'キャンセル', value: null }, { label: '作成', value: 'ok', kind: 'primary' }] });
   if (r.value !== 'ok') return;
   const title = r.input.trim() || '無題の作品';
   const id = 'w-' + uid36(), now = Date.now();
-  const data = { title, order: [], count: 0, pageOrder: [], preview: [], createdAt: now, updatedAt: now };
+  const data = { title, color: stickyOk(r.color), order: [], count: 0, pageOrder: [], preview: [], createdAt: now, updatedAt: now };
   S.works = [Object.assign({ id }, data)].concat(S.works.filter((w) => w.id !== id));
   Store.setWork(id, data).catch(onWriteErr);
   openWork(id);
 }
 async function workMenu(w){
   const title = w.title || '（無題の作品）';
-  const r = await modal({ title, buttons: [{ label: '閉じる', value: null }, { label: '削除', value: 'del', kind: 'quiet danger' }, { label: '名前を変更', value: 'rename', kind: 'quiet' }] });
+  const r = await modal({ title, text: '付箋の色', colors: w.color || null, buttons: [{ label: '閉じる', value: null }, { label: '削除', value: 'del', kind: 'quiet danger' }, { label: '名前を変更', value: 'rename', kind: 'quiet' }] });
+  if ((r.color || null) !== (stickyOk(w.color) || null) && r.value !== 'del'){
+    const data = Object.assign({}, w, { color: r.color || null }); delete data.id;
+    S.works = S.works.map((x) => (x.id === w.id ? Object.assign({}, x, { color: data.color }) : x)); renderWorks();
+    w = Object.assign({}, w, { color: data.color });
+    await Store.setWork(w.id, data).catch(onWriteErr);
+  }
   if (r.value === 'rename'){
     const r2 = await modal({ title: '作品名を変更', input: { value: w.title || '', placeholder: '作品名' }, buttons: [{ label: 'キャンセル', value: null }, { label: '変更', value: 'ok', kind: 'primary' }] });
     if (r2.value !== 'ok') return;
@@ -814,6 +864,8 @@ async function goWorks(skipSave){
 }
 function renderPlotHeader(){
   const t = (S.work && S.work.title) || '（無題の作品）';
+  const bp = $('#board-panel'); STICKY_KEYS.forEach((k) => bp.classList.remove('c-' + k));
+  const wc = stickyOk(S.work && S.work.color); if (wc) bp.classList.add('c-' + wc);
   $('#work-title').textContent = t; $('#draw-work').textContent = t;
 }
 function orderedIds(){
@@ -825,7 +877,7 @@ function orderedIds(){
 function touchWork(order){
   const ids = order || orderedIds();
   const w = {
-    title: (S.work && S.work.title) || '無題の作品', order: ids, count: ids.length,
+    title: (S.work && S.work.title) || '無題の作品', order: ids, count: ids.length, color: stickyOk(S.work && S.work.color),
     pageOrder: (S.work && Array.isArray(S.work.pageOrder)) ? S.work.pageOrder.slice() : [],
     preview: ids.slice(0, 3).map((id) => (S.scenes[id] && S.scenes[id].title) || ''),
     createdAt: (S.work && S.work.createdAt) || Date.now(), updatedAt: Date.now()
@@ -949,7 +1001,7 @@ async function saveCurrent(force){
   let sid = S.selId; const isNew = !sid || !S.scenes[sid];
   if (!sid) sid = 's-' + uid36();
   const prev = S.scenes[sid] || {};
-  const data = { title, body, thumb: prev.thumb || null, hasDrawing: !!prev.hasDrawing, createdAt: prev.createdAt || now, updatedAt: now };
+  const data = { title, body, color: stickyOk(prev.color), thumb: prev.thumb || null, hasDrawing: !!prev.hasDrawing, createdAt: prev.createdAt || now, updatedAt: now };
   S.scenes[sid] = data;
   if (isNew){ S.justCreated.add(sid); setTimeout(() => S.justCreated.delete(sid), 15000); }
   const order = orderedIds();
@@ -1343,7 +1395,7 @@ function parseBackup(text){
     for (const s of (Array.isArray(w.scenes) ? w.scenes : [])){
       if (!s || !idOk(s.id) || !s.scene) continue;
       const thumb = safeImg(s.scene.thumb), drawing = safeImg(s.drawing);
-      scenes.push({ id: s.id, drawing, scene: { title: str(s.scene.title, 500), body: str(s.scene.body, 100000), thumb, hasDrawing: !!drawing,
+      scenes.push({ id: s.id, drawing, scene: { title: str(s.scene.title, 500), body: str(s.scene.body, 100000), color: stickyOk(s.scene.color), thumb, hasDrawing: !!drawing,
         createdAt: num(s.scene.createdAt), updatedAt: num(s.scene.updatedAt) } });
     }
     const pages = [];
@@ -1355,7 +1407,7 @@ function parseBackup(text){
       page.hasDrawing = !!drawing;
       pages.push({ id: pg.id, page, drawing });
     }
-    items.push({ id: w.id, scenes, pages, work: { title: str(w.work.title, 200), order: (Array.isArray(w.work.order) ? w.work.order : []).filter(idOk),
+    items.push({ id: w.id, scenes, pages, work: { title: str(w.work.title, 200), color: stickyOk(w.work.color), order: (Array.isArray(w.work.order) ? w.work.order : []).filter(idOk),
       pageOrder: (Array.isArray(w.work.pageOrder) ? w.work.pageOrder : []).filter(idOk),
       createdAt: num(w.work.createdAt), updatedAt: num(w.work.updatedAt) } });
   }
